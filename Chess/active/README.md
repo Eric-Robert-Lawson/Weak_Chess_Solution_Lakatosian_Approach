@@ -1,0 +1,17 @@
+# active
+
+The files a session is given at the start: the survey and Syzygy composition as documented now, the cost model and the working protocol.
+
+**Reading order.** `onboarding_protocol.md` in full. Then the index of the goal files (`boundary_board_states_f_p_goal_docs_index.md`), which holds the tiers: tier 1 is goals general (statements 14, 15, 33 and 35 first) and the agnostic operation file §1 to §5; tier 2 is the survey goal file and the plan §0 to §5, for survey or code work; tier 3 is the rest, when a question touches it.
+
+**The program in one paragraph.** The program surveys the landscape of compositions of integrated specifications, to extend the frontier of certainty for the weak solution of chess under the cost model. The survey operation is one composition and the Syzygy approach is another (goals general 33, 35). Everything in this folder is the documentation of that.
+
+**Not read at the start.** `file_finding_aid.md` is for looking a statement up. The records, history and provenance files are tier 3.
+
+**Other folders.** `implementation` when the work touches the code, the engine bridge or the survey runs (start with its `sf19_README.md`). `fp_architecture` when the work touches the F/P architecture or the design record of the bridge. `foundations` is read-only and is read where the goal files cite it. `d_depth_and_engine_line` and `ideas_to_return_to` are history and ideas, and are not attached unless a question touches them.
+
+## Two uses of the bridge
+
+> Moved on 6 December 2026 from the former onboarding protocol, §7, item 15, text unchanged, because it concerns the goal files in this folder.
+
+15. Priors can be applied in two ways. Through a bridge they are fed back into the evaluator, which is preferred and the more optimal. Without one, the evaluator's outputs are evaluated against the priors outside its evaluator state, which is what is forced if a bridge cannot be managed. Goal work statements 2, 4 and 7 were made within the second, and engine integration §1 item 6 (the engine is a black box that does not consider the irreversible segmented boundaries in its choices) describes an engine without a bridge. Construction item 99, goals general 16 to 20 and goal work 28 add the first. A conflict on the priors front is almost certainly a confusion between the two. Goal work statement 12 also uses the word bridge, for the priors between accumulated certainty and the engine's variance, which is a different use.
