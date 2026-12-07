@@ -144,10 +144,10 @@ Then use: the finished priors only.
 
 ### Step 3. Generation and the spigot function
 
-- **General:** generation and the spigot function are composed together, with nets as programmable attributes of the conditions, and the structure of the generation is the addressing [spec: survey 28, 35, 40]. Specific regions can be generated [spec: survey 42]. The conditions can be held off the window and fetched part-wise [spec: survey 45, 47]. What is fixed for any boundary is what a composition has to give: the numbered conditions, a spigot function and its inverse composed with the generation, and less storage than what they replace [spec: survey 27 to 29]. How the parts are composed is an integrated specification, an optimizable front fitted to each boundary, for whatever approach works best [left open; spec: survey 28, 31, 40 to 42, 67; the designer, 30 November and 2 December 2026].
+- **General:** generation and the spigot function are composed together, with nets as programmable attributes of the conditions, and the structure of the generation is the addressing [spec: survey 28, 35, 40]. Specific regions can be generated [spec: survey 42]. The conditions can be held off the window and fetched part-wise [spec: survey 45, 47]. What is fixed for any boundary is what a composition has to give: the numbered conditions, and a spigot function and its inverse composed with the generation [spec: survey 27, 28]. What a generator puts on the machine the cost model is based on, and what is kept there, is a measured cost weighed with the other savings, and what it holds off that machine is not counted against it [spec: survey 29 with its note of 7 December 2026; cost model 21, 22]. How the parts are composed is an integrated specification, an optimizable front fitted to each boundary, for whatever approach works best [left open; spec: survey 28, 31, 40 to 42, 67; the designer, 30 November and 2 December 2026].
 - **KRvK:** a first composition, which is a placeholder under an integrated specification and not a decision [C5; spec: survey 67]. Two nets: a mate, where the defending king is attacked, and a stalemate, where it is not. A region for each net and defending king square. Within it, for each attacking king square, the rook squares from which the rook covers every square the attacking king leaves to the defending king, without standing on one of them. Everything is held in the window, said to be, and fetches are counted [spec: record statement 10].
 - **Code:** the generator is its own part, so another composition can take its place. Counts for each region, found by generating it once, give the spigot function without holding the list. The inverse finds the region and confirms by the other direction.
-- **Shows it works:** every number survives the round trip. The size of the generator is measured against the entries it replaces [spec: survey 29], and reported. At this scale its efficiency is left to be improved after the code implementation [spec: survey 67].
+- **Shows it works:** every number survives the round trip. The size of the generator is reported, with where it sits: in this example it is all in the window and is said to be [spec: record statement 10]. What a generator puts on the machine is the measured cost [spec: survey 29 with its note; cost model 22]. At this scale its efficiency is left to be improved after the code implementation [spec: survey 67].
 
 ### Step 4. The walk back
 
@@ -347,7 +347,7 @@ Two fronts with different costs and tolerances [spec: cost model 12, 17; goals g
 | Configuration selection | A target shape of the cost model (most bits, most nodes per play on average, most in the largest play), the points that fit, and the closest presented where none does | [spec: survey 87]. Built as presenting, not choosing [C50] |
 
 The report for each run:
-- Priors, bytes against Syzygy, and generator size against what it replaces.
+- Priors, bytes against Syzygy; what the generator puts on the machine and what is kept there; and, on a line of its own, what it holds off the machine [spec: survey 29 with its note; cost model 21, 22].
 - Searched positions and fetches, for progression and for use, kept apart.
 - For each board state of either side, whether it is covered and the searched positions it needs.
 - Changes tried and kept in each phase, and board states left uncovered.

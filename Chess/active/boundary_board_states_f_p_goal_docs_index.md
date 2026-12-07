@@ -10,11 +10,11 @@ The program surveys the landscape of compositions of integrated specifications, 
 
 > **Scope: the survey is one composition.** (Added 5 December 2026, the session's wording, from goals general statements 14, 15, 33 and 35.) This file concerns the survey, which is one composition of integrated specifications. Where it says 'the approach', 'general', 'agnostic' or 'required', it means within the survey composition, and 'agnostic' of the survey is the designer's word for its applying across boundaries and their metric conditions. The survey's choices (a boundary with its metric conditions M, exits of three classes, priors with a child and d, construction back to front) are requirements of the survey composition alone. Syzygy is another composition, and the lowest level of the program demands none of the survey's choices.
 
-A reader or a new session should meet goals general 14, 15, 33 and 35 before the survey statements, since the survey statements are read within them.
+A reader or a new session should meet goals general 14, 15, 33, 35 and 36 before the survey statements, since the survey statements are read within them.
 
 ## 2. Reading order
 
-**Tier 1, understanding (read in full first).** This index; goals general (statements 14, 15, 33 and 35 first); the agnostic operation file §1 to §5.
+**Tier 1, understanding (read in full first).** This index; goals general (statements 14, 15, 33, 35 and 36 first); the agnostic operation file §1 to §5.
 
 **Tier 2, the survey and its plan (read in full for survey or code work).** The survey goal file; the plan (§0 to §5).
 
@@ -43,11 +43,11 @@ Scope is what the text is about; standing is what the text is now (the session's
 
 | File | Scope | Standing | What it holds |
 |---|---|---|---|
-| `boundary_board_states_f_p_goals_general.md` | general | current | The designer's statements on goals in general: integrated specification (14, 15), composition (33, 35), the frontier of certainty and the cost model. The spine of understanding. |
+| `boundary_board_states_f_p_goals_general.md` | general | current | The designer's statements on goals in general: integrated specification (14, 15), composition (33, 35), non-viable approaches as progress (36), the frontier of certainty and the cost model. The spine of understanding. |
 | `boundary_board_states_f_p_survey_agnostic_operation.md` | survey composition | current | The survey operation as one composition of integrated specifications, applied across boundaries: principle, procedure, what chaining adds, the integrated specifications and their variable fronts (§4), applying it step by step, and where each thing is held (§9). |
 | `boundary_board_states_f_p_survey_goal.md` | survey composition | current | The designer's statements on the survey, 2 to 88 in the order made (statement 1 is in the history file), the statements it rests on elsewhere (§2), and the statements ported from the retired exact check goal file (§5, as EC). |
 | `boundary_board_states_f_p_survey_implementation.md` | code | current | The plan for the code: what gets written, engine behaviour relied on, what a prior holds, the six steps, the certification protocol, priors in two phases, runs and settings (§0 to §5). |
-| `boundary_board_states_f_p_survey_segment_chaining.md` | survey composition | current | Chaining segmented dependency units: the designer's statements 1 to 42, the gap stated precisely (§3) and the variable fronts listed and not chosen (§4). |
+| `boundary_board_states_f_p_survey_segment_chaining.md` | survey composition | current | Chaining segmented dependency units: the designer's statements 1 to 47, the gap stated precisely (§3) and the variable fronts listed and not chosen (§4). |
 | `boundary_board_states_f_p_survey_empirical_record.md` | survey composition | current and historical | The general protocol beside the demonstration's boundary (§0) and the designer's statements on constructing the survey, 1 to 30 (§1). Several are earlier wording of statements now in the survey goal file. |
 | `boundary_board_states_f_p_goal_work.md` | general | current | The designer's statements for the goal approach, 1 to 28 (§2), stated in general terms; the construction file is the base. |
 | `boundary_board_states_f_p_survey_implementation_choices.md` | code | current and historical | Plan §7: the session's choices C1 to C53 with their decisions, replacements and removals. |
