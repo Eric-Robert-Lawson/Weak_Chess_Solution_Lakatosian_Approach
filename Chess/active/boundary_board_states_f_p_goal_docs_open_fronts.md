@@ -46,6 +46,7 @@ Left open on purpose. Not blockers.
 - The first build of stage D (statements 39 and 40, §2) is for the capture exits of KRvKR. Left open: the terminal exits and the capture of the White rook as destinations of a generator; the two ways of settling a tie in statement 40; hosting the list off the machine; a generator for another boundary; and whether this meets the scope of statement 32, which the designer judges. [Judged, 6 December 2026: survey chaining 41.]
 - How the segment-specific parts that carry this are named behind the seam (plan file C42), and which workflow files change to accept them, if any.
 - Whether the survey's derived condition for boundary board states (survey goal 79) is connected to the exits that enter other segments. Statement 79 says the condition is derived from the segment and from the resolution of the downstream components, and which board states of a segment are forced depends on which exits the downstream resolves as won. This is the session's observation from the wording of statement 79, and the designer has not stated that the two are connected.
+- **What the ledger may take off the machine and bring back (statements 45 and 48; added 7 December 2026).** Downstream priors, and as an explicit possibility the current boundary's unfinished work. Whether to use it, for which parts of the work and when, is a programmable open front, a potential integrated specification weighed under the cost model (cost model 21 and 22).
 
 ---
 
