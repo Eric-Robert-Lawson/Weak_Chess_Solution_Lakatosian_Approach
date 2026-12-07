@@ -121,3 +121,40 @@ Each statement is an integrated specification and does not exclude other approac
     Rests on: survey goal file, statements 32, 56 and 57.
 
 ---
+
+---
+
+## 7. Size of the two stores per board state
+
+The session's record (7 December 2026), made at the designer's direction (cost model §1, item 28; method in cost model §2, items 13 and 14). Counted from the files of a finished run and of the reference. It holds only under the settings below.
+
+**Settings and who chose them.** Window 8 (the designer), spacing 2, phase 2 on. All boundaries of materials up to 4 men. The way an entry is written, the numbering of board states and the folding are the session's choices in the code (variable fronts). Machine: the session's cloud machine, 2 cores, 7.8 GiB. Reference: the published win/draw/loss files and distance files for the same materials, compressed. The survey's files are not compressed.
+
+**Folding applied in the survey.** Without pawns the eight board symmetries; with pawns the left and right mirror once, on the name of the boundary; like men of one colour interchangeable. 24 of the 2,030 boundaries with pawns are their own mirror, and are not folded further inside.
+
+**Coverage.** N = 134,832,723 board states. The survey answers whether a side forces a win. The reference answers win, draw or loss, and its distance files a distance, under the 50 move rule.
+
+**The entry.** R = 1,664,347 priors, so f = 1.23% (one prior for 81 board states). Average bits: key 21.6, child 17.8, distance 4.0, marker 1.0; c = 44.4.
+
+**Bits per board state.**
+
+| Store | Bytes | Bits per board state |
+|---|---|---|
+| Survey priors files, as written | 9,298,232 | 0.552 |
+| Reference, win/draw/loss | 1,262,704 | 0.075 |
+| Reference, win/draw/loss and distance | 4,346,656 | 0.258 |
+
+**Break even for the survey.** At this f, an entry of at most 20.9 bits (against both kinds of file) or 6.1 bits (against win/draw/loss alone). At this c, a share of at most 0.58% or 0.17%.
+
+**By group, 4 men.**
+
+| Group | Board states for one prior | c | Break even c, with distance | Break even c, without |
+|---|---|---|---|---|
+| Without pawns | 35 | 44.8 | 14.7 | 1.7 |
+| With pawns | 397 | 41.8 | 62.6 | 35.9 |
+
+The break even figures are the reference's whole size divided by R. With pawns the survey's files also carry many small headers, 1,177,034 bytes in all.
+
+**Not in these figures.** The exit lists on the generator's side, 477,108,510 bytes as written, which the total held off the machine includes (cost model §2, item 11). A window that reaches an exit moves certainty from the priors into those lists. Also not measured here: what is held, what is fetched and the time.
+
+**Calculated, not built.** With each key written as the gap from the key before, the priors would take 6,141,422 bytes (about 29.5 bits an entry).

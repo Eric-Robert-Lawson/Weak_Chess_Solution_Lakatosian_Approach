@@ -106,7 +106,7 @@ These steps belong to the survey composition's choices. They do not apply to a c
 |---|---|
 | `onboarding_protocol.md` | How a session works with the designer, and a description of each file |
 | `boundary_board_states_f_p_goals_general.md` | Statements about goals in general, including the program's purpose (33) and the first blind test (34) |
-| `boundary_board_states_f_p_survey_goal.md` | The designer's statements on the survey (1 to 88) and the statements ported from the retired exact check file (§5, EC) |
+| `boundary_board_states_f_p_survey_goal.md` | The designer's statements on the survey (1 to 89) and the statements ported from the retired exact check file (§5, EC) |
 | `boundary_board_states_cost_model.md` | The cost model |
 | `boundary_board_states_f_p_survey_segment_chaining.md` | The chaining of segmented dependency units, the exit classes, the metric conditions, the open variable front and the composition of the specifications |
 | `boundary_board_states_f_p_survey_implementation.md` | The plan for the code, its choices (C-numbers) and what is built |

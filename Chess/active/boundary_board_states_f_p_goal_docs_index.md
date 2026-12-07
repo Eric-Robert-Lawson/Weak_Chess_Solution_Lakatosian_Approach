@@ -26,10 +26,10 @@ Sizes now, in bytes. The reading order is a proposal, and the onboarding protoco
 |---|---|---|
 | 1 | `boundary_board_states_f_p_goals_general.md` | 33,525 |
 | 1 | `boundary_board_states_f_p_survey_agnostic_operation.md` | 20,063 |
-| 2 | `boundary_board_states_f_p_survey_goal.md` | 90,886 |
+| 2 | `boundary_board_states_f_p_survey_goal.md` | 94,804 |
 | 2 | `boundary_board_states_f_p_survey_implementation.md` | 58,605 |
 | 3 | `boundary_board_states_f_p_survey_segment_chaining.md` | 48,127 |
-| 3 | `boundary_board_states_f_p_survey_empirical_record.md` | 27,736 |
+| 3 | `boundary_board_states_f_p_survey_empirical_record.md` | 30,503 |
 | 3 | `boundary_board_states_f_p_goal_work.md` | 24,258 |
 | 3 | `boundary_board_states_f_p_survey_implementation_choices.md` | 20,973 |
 | 3 | `boundary_board_states_f_p_goal_docs_open_fronts.md` | 27,225 |
@@ -45,10 +45,10 @@ Scope is what the text is about; standing is what the text is now (the session's
 |---|---|---|---|
 | `boundary_board_states_f_p_goals_general.md` | general | current | The designer's statements on goals in general: integrated specification (14, 15), composition (33, 35), non-viable approaches as progress (36), the aim as a weak solution beside the strong one (37), success as moving the frontier (38), progress on composition as part of the innovation (39), new to the field as far as can be told (40), what is claimed as new being the composition (41), the frontier of certainty and the cost model. The spine of understanding. |
 | `boundary_board_states_f_p_survey_agnostic_operation.md` | survey composition | current | The survey operation as one composition of integrated specifications, applied across boundaries: principle, procedure, what chaining adds, the integrated specifications and their variable fronts (§4), applying it step by step, and where each thing is held (§9). |
-| `boundary_board_states_f_p_survey_goal.md` | survey composition | current | The designer's statements on the survey, 2 to 88 in the order made (statement 1 is in the history file), the statements it rests on elsewhere (§2), and the statements ported from the retired exact check goal file (§5, as EC). |
+| `boundary_board_states_f_p_survey_goal.md` | survey composition | current | The designer's statements on the survey, 2 to 89 in the order made (statement 1 is in the history file), the statements it rests on elsewhere (§2), and the statements ported from the retired exact check goal file (§5, as EC). |
 | `boundary_board_states_f_p_survey_implementation.md` | code | current | The plan for the code: what gets written, engine behaviour relied on, what a prior holds, the six steps, the certification protocol, priors in two phases, runs and settings (§0 to §5). |
 | `boundary_board_states_f_p_survey_segment_chaining.md` | survey composition | current | Chaining segmented dependency units: the designer's statements 1 to 50, the gap stated precisely (§3) and the variable fronts listed and not chosen (§4). |
-| `boundary_board_states_f_p_survey_empirical_record.md` | survey composition | current and historical | The general protocol beside the demonstration's boundary (§0) and the designer's statements on constructing the survey, 1 to 30 (§1). Several are earlier wording of statements now in the survey goal file. |
+| `boundary_board_states_f_p_survey_empirical_record.md` | survey composition | current and historical | The general protocol beside the demonstration's boundary (§0) and the designer's statements on constructing the survey, 1 to 30 (§1). Several are earlier wording of statements now in the survey goal file. §7 records the size of the survey's and the reference's stores per board state (7 December 2026). |
 | `boundary_board_states_f_p_goal_work.md` | general | current | The designer's statements for the goal approach, 1 to 28 (§2), stated in general terms; the construction file is the base. |
 | `boundary_board_states_f_p_survey_implementation_choices.md` | code | current and historical | Plan §7: the session's choices C1 to C53 with their decisions, replacements and removals. |
 | `boundary_board_states_f_p_goal_docs_open_fronts.md` | all | open | Open fronts of every file in one place (goals general §2, agnostic §8, chaining §5, record §3.2, survey goal §3, plan §8), and what is set aside deliberately (plan §9). |
