@@ -1,0 +1,733 @@
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/composed/README.md b/composed/README.md
+--- a/composed/README.md	2026-12-06 21:23:27.458199047 -0600
++++ b/composed/README.md	2026-12-06 21:23:27.492185000 -0600
+@@ -1,6 +1,8 @@
+ # Survey code, composed: stages A, B and C in one goal
+ 
+-This is the survey code as it stands, in one package and one goal. `krvk_survey.cpp` runs stage A, then stage B, then stage C, once each, and prints every line each stage prints (`info string stageA ...`, `stageB ...`, `stageC ...`). **The stage files are unchanged**: `krvk.cpp`, `krvk_b.cpp` and `krvk_c.cpp` are included as they stand, each in a namespace of its own, with their own goal entry switched off in favour of the composed file's. This is a straight composition, as the designer chose on 5 December 2026. The three run in sequence and each is judged as it was.
++**The entry carries no d (6 December 2026, survey goal statement 88).** A prior's entry is the key, the child and the distance to the child. The window stays a setting of the run. No limit on chain length (such as the 50 or 75 move rule) is built. Bit figures and `session_output*.txt` files from before this date include d and are left as recorded. `session_output_no_d.txt` (composed default run) and `stage_c_sweep_no_d.txt` (stage C sweep) were run without it.
++
++This is the survey code as it stands, in one package and one goal. `krvk_survey.cpp` runs stage A, then stage B, then stage C, once each, and prints every line each stage prints (`info string stageA ...`, `stageB ...`, `stageC ...`). **The stage files are unchanged by the composition**: `krvk.cpp`, `krvk_b.cpp` and `krvk_c.cpp` are included as they stand, each in a namespace of its own, with their own goal entry switched off in favour of the composed file's. This is a straight composition, as the designer chose on 5 December 2026. The three run in sequence and each is judged as it was.
+ 
+ **What the composition is not.** Stage B's certification check runs as it stands, with no priors. It does not use stage C's priors, and stage C does not call it: stage C builds and judges its priors with its own code, against the working distances and Syzygy. No stage is run again with what another produced, so there is no loop. Whether the certification check needs to be connected to the priors is left open (the reasoning is in the plan file; on KRvK nothing so far shows that it is needed).
+ 
+@@ -75,7 +77,7 @@
+ | 7 | The mode of construction | `construct_truth.h`, `construct_depth.h`, `krvk_c.cpp` |
+ | 8 | The window | `construct_depth.h`, `krvk_c.cpp` |
+ | 9 | The spacing and placement | `construct_truth.h`, `construct_depth.h` |
+-| 10 | d and the depth of navigation | `priors.h`, `between.h` |
++| 10 | The bound on certification (a setting of the run) and the depth of navigation | `priors.h`, `between.h` |
+ | 11 | The key, the child and the distance | `boundary.h`, `priors.h` |
+ | 12 | The metric of a value | `walk.h`, `segment.h` |
+ | 13 | Which side's priors are held | `segment.h` |
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/composed/README_stage_c.md b/composed/README_stage_c.md
+--- a/composed/README_stage_c.md	2026-12-06 21:23:27.458316616 -0600
++++ b/composed/README_stage_c.md	2026-12-06 21:23:27.492294431 -0600
+@@ -1,5 +1,7 @@
+ # Survey code, stage C: how to run
+ 
++**The entry carries no d (6 December 2026, survey goal statement 88).** A prior's entry is the key, the child and the distance to the child. The window stays a setting of the run. No limit on chain length (such as the 50 or 75 move rule) is built. Bit figures from before this date include d and are left as recorded.
++
+ Stage C builds the priors and measures what they cost, for KRvK with the rook, in the two ways the survey names (truth rooted and depth built), over a space of configurations. Stage A and B files are unchanged and are included so this zip stands alone. The code goes in the same folder as before, `src/goals/priors/`.
+ 
+ **Everything here is a demonstration of principle, not a requirement of the survey's code.** The choices it follows (C42 to C50) are choices of integrated specification, replaceable and variable. The table of working distances is scaffolding of this boundary and not the approach's storage. Everything particular to one segment sits behind `segment.h` (C42).
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/composed/check_c.py b/composed/check_c.py
+--- a/composed/check_c.py	2026-12-06 21:23:27.458492406 -0600
++++ b/composed/check_c.py	2026-12-06 21:23:27.492341094 -0600
+@@ -91,9 +91,9 @@
+             hdr = line
+         if line.startswith('#') or not line.strip(): continue
+         left, pf, right = [x.strip() for x in line.split('|')]
+-        key, child, dist_, d = map(int, left.split())
++        key, child, dist_ = map(int, left.split())
+         kind, cf = right.split(' ', 1)
+-        rows.append((key, child, dist_, d, chess.Board(pf), kind, chess.Board(cf)))
++        rows.append((key, child, dist_, chess.Board(pf), kind, chess.Board(cf)))
+     return hdr, rows
+ 
+ def tree_value(priors_v, L, board, cap):
+@@ -149,7 +149,7 @@
+     claimed = int(re.search(r'priors (\d+)', hdr).group(1))
+     need(claimed == len(rows), f'{name}: header says {claimed}, file has {len(rows)}')
+     byc = {}
+-    for key, child, dd, d, pb, kind, cb in rows:
++    for key, child, dd, pb, kind, cb in rows:
+         c = canon(pb)
+         need(c not in byc, f'{name}: prior twice {pb.fen()}')
+         byc[c] = (dd, kind, cb)
+@@ -175,7 +175,7 @@
+             dd, kind, cb = byc[c]
+             V[c] = V[canon(cb)] + dd if V.get(canon(cb), INF) < INF else INF
+     wrong_value = wrong_child = 0
+-    for key, child, dd, d, pb, kind, cb in rows:
++    for key, child, dd, pb, kind, cb in rows:
+         c = canon(pb); chain(c)
+         D = dist(pb)
+         if V[c] != D: wrong_value += 1
+@@ -213,7 +213,7 @@
+     # same plies, and the entry has the Syzygy value through its chain. The designer judged this no
+     # issue (5 December 2026). Such an entry is counted and shown reachable by play of the plies stored.
+     off_line = []
+-    for key, child, dd, d, pb, kind, cb in rng.sample(rows, min(REACH, len(rows))):
++    for key, child, dd, pb, kind, cb in rng.sample(rows, min(REACH, len(rows))):
+         target = None if kind == 'C' else canon(cb)
+         if not reach(pb.copy(), dd, target): off_line.append((pb, dd, target))
+         checked_reach += 1
+@@ -241,14 +241,13 @@
+     key_bits = (SPACE - 1).bit_length()
+     child_bits = (max(N, max(CONDITIONS, 1)) - 1).bit_length()
+     dist_bits = largest.bit_length()
+-    d_bits = W.bit_length() if mode == 'depth' else 0
+-    per_entry = key_bits + 1 + child_bits + dist_bits + d_bits
+-    m2 = re.search(rf'KRvK {mode} spacing {S} window {W} {stage} entry_bits key (\d+) marker (\d+) child (\d+) distance (\d+) d (\d+) per_entry (\d+) total_bits (\d+)', out)
++    per_entry = key_bits + 1 + child_bits + dist_bits
++    m2 = re.search(rf'KRvK {mode} spacing {S} window {W} {stage} entry_bits key (\d+) marker (\d+) child (\d+) distance (\d+) per_entry (\d+) total_bits (\d+)', out)
+     if not m2: need(False, f'{name}: no entry_bits line in the output')
+     else:
+         got = tuple(map(int, m2.groups()))
+-        need(got == (key_bits, 1, child_bits, dist_bits, d_bits, per_entry, per_entry * N),
+-             f'{name}: bits {got} vs {(key_bits, 1, child_bits, dist_bits, d_bits, per_entry, per_entry * N)}')
++        need(got == (key_bits, 1, child_bits, dist_bits, per_entry, per_entry * N),
++             f'{name}: bits {got} vs {(key_bits, 1, child_bits, dist_bits, per_entry, per_entry * N)}')
+     # coverage, by a tree written here, on a sample of won board states of either side
+     if stage == 'oriented' and PLAY > 0:
+         Lp = max(largest, 2)
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/composed/goals/priors/construct_depth.h b/composed/goals/priors/construct_depth.h
+--- a/composed/goals/priors/construct_depth.h	2026-12-06 21:23:27.459705947 -0600
++++ b/composed/goals/priors/construct_depth.h	2026-12-06 21:23:27.485092790 -0600
+@@ -2,7 +2,8 @@
+ // construction, phase 1 (survey 73, 76, 83; C24, C39, C41).
+ //
+ // No truth source is used. The priors are built out from the conditions, back to front, by
+-// the pruned proof tree to the window W, chained, and each entry carries d = W.
++// the pruned proof tree to the window W, chained. W is a setting of the run and no entry
++// holds it (survey 88).
+ //
+ // WHAT MUST EXIST, whatever the spacing (the designer's requirement of 4 December 2026):
+ // a prior that informs a board state about a deviation the tree cannot reach on its own.
+@@ -32,7 +33,7 @@
+ // Each is fixed here only to run the example. It is a variable front that can be changed for
+ // another irreversible segmented boundary, and nothing below is a requirement of the approach.
+ // Search this tag to find them all:  grep -n "VARIABLE FRONT"
+-//   [row 7] The mode: depth built, no truth source, each prior carrying d (survey 73). Open: the truth rooted mode.
++//   [row 7] The mode: depth built, no truth source, certified to the window of the run (survey 73, 88). Open: the truth rooted mode.
+ //   [row 8] The window W: the depth to which the pruned proof tree certifies, a setting (survey 87; C13).
+ //   [row 9] The placement: the priors that must exist are placed lowest layer of hidden routes first, with spacing seeds only at or below that layer, and the first move and reply in the engine's move order among equals (C46, C31). Open: the spacing, and another rule of placement.
+ // ============================================================================
+@@ -79,7 +80,7 @@
+             return false;
+         if (seg.mate(black))
+         {
+-            out = Prior{n, -1 - seg.mate_index(black), vt.depth() - remaining + 1, vt.depth()};
++            out = Prior{n, -1 - seg.mate_index(black), vt.depth() - remaining + 1};
+             return true;
+         }
+         if (remaining < 2)
+@@ -102,7 +103,7 @@
+         // a prior as the table was made: one added since, in the same pass, is not yet a leaf of it
+         if (seg.white(next) && vt.value_at(0, next) < Inf32)
+         {
+-            out = Prior{n, next, vt.depth() - remaining, vt.depth()};
++            out = Prior{n, next, vt.depth() - remaining};
+             return true;
+         }
+         at = next;
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/composed/goals/priors/construct_truth.h b/composed/goals/priors/construct_truth.h
+--- a/composed/goals/priors/construct_truth.h	2026-12-06 21:23:27.459168009 -0600
++++ b/composed/goals/priors/construct_truth.h	2026-12-06 21:23:27.482790697 -0600
+@@ -120,7 +120,7 @@
+         if (c >= spacingMoves)
+         {
+             const int childTruth = downNearest < 0 ? 0 : seg.truth(downNearest);
+-            priors.add(Prior{n, downNearest, seg.truth(n) - childTruth, NoD});
++            priors.add(Prior{n, downNearest, seg.truth(n) - childTruth});
+             nearest[n] = n;
+             count[n]   = 0;
+             ++st.priors;
+@@ -155,11 +155,11 @@
+     {
+         const LineStep ls = line_step(seg, at);
+         if (!ls.ok || ++steps > 64)
+-            return Prior{n, -1, seg.truth(n), NoD};
++            return Prior{n, -1, seg.truth(n)};
+         if (ls.condition >= 0)
+-            return Prior{n, -1 - ls.condition, seg.truth(n), NoD};
++            return Prior{n, -1 - ls.condition, seg.truth(n)};
+         if (priors.has(ls.next))
+-            return Prior{n, ls.next, seg.truth(n) - seg.truth(ls.next), NoD};
++            return Prior{n, ls.next, seg.truth(n) - seg.truth(ls.next)};
+         at = ls.next;
+     }
+ }
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/composed/goals/priors/krvk_c.cpp b/composed/goals/priors/krvk_c.cpp
+--- a/composed/goals/priors/krvk_c.cpp	2026-12-06 21:23:27.459953713 -0600
++++ b/composed/goals/priors/krvk_c.cpp	2026-12-06 21:23:27.485453572 -0600
+@@ -21,7 +21,7 @@
+ //
+ //   STAGE_C_MODES          truth,depth        which constructions (survey 73)
+ //   STAGE_C_SPACINGS       1,2,3,5            moves of the side holding the priors (survey 74, 76)
+-//   STAGE_C_WINDOWS        4                  plies, the certified depth d of the depth built mode
++//   STAGE_C_WINDOWS        4                  plies, the window of the depth built mode, a setting of the run (survey 88)
+ //   STAGE_C_TRIES          0                  priors tried in phase 2 per run, 0 for no cap
+ //   STAGE_C_PASSES         10                 passes of phase 2 at most; it stops when one removes nothing
+ //   STAGE_C_ALLOWANCE      10000              board states a play may walk (C12)
+@@ -234,14 +234,14 @@
+     const Numbering& nb = seg.numbering();
+     out << "# stage C priors. mode " << mode << " spacing " << S << " window " << W << " stage " << stage << " priors "
+         << pri.size() << "\n";
+-    out << "# key child dist d | prior_fen | child_kind(P prior, C condition) child_fen\n";
++    out << "# key child dist | prior_fen | child_kind(P prior, C condition) child_fen\n";
+     std::vector<Prior> rows = pri.rows();
+     std::sort(rows.begin(), rows.end(), [](const Prior& a, const Prior& c) { return a.key < c.key; });
+     for (const Prior& r : rows)
+     {
+         const bool cond = child_is_condition(r);
+         const int  cn   = cond ? seg.mates()[size_t(condition_of(r))] : r.child;
+-        out << r.key << " " << r.child << " " << r.dist << " " << r.d << " | " << fen_of(b, nb.state(r.key)) << " | "
++        out << r.key << " " << r.child << " " << r.dist << " | " << fen_of(b, nb.state(r.key)) << " | "
+             << (cond ? "C " : "P ") << fen_of(b, nb.state(cn)) << "\n";
+     }
+ }
+@@ -288,11 +288,11 @@
+     auto judge = [&](const std::string& stage) -> Coverage {
+         ms.depth = std::max(pri.largest_distance(), 2);
+         const Coverage cv = measure(seg, pri, ms);
+-        const auto w = pri.widths(seg.space(), int(seg.mates().size()), !truthMode, pt.window);
++        const auto w = pri.widths(seg.space(), int(seg.mates().size()));
+         const std::string h = head + stage + " ";
+         say(h + "priors " + num(pri.size()) + " largest_distance " + num(pri.largest_distance()) + " depth " + num(ms.depth));
+         say(h + "entry_bits key " + num(w.key) + " marker " + num(w.marker) + " child " + num(w.childPointer) + " distance "
+-            + num(w.dist) + " d " + num(w.d) + " per_entry " + num(w.perEntry) + " total_bits " + num(w.total));
++            + num(w.dist) + " per_entry " + num(w.perEntry) + " total_bits " + num(w.total));
+         say(h + "coverage won " + num(cv.won) + " covered " + num(cv.covered) + " slower " + num(cv.slower) + " unresolved "
+             + num(cv.unresolved) + " impossible " + num(cv.impossible) + " never_won " + num(cv.neverWon)
+             + " boundary_certified " + num(cv.boundaryCertified));
+@@ -334,7 +334,7 @@
+     const Coverage cv = judge("oriented");
+     save(cfg, seg, pri, mode, S, pt.window, "oriented");
+ 
+-    const auto w = pri.widths(seg.space(), int(seg.mates().size()), !truthMode, pt.window);
++    const auto w = pri.widths(seg.space(), int(seg.mates().size()));
+     pt.priors          = pri.size();
+     pt.bits            = w.total;
+     pt.entryBits       = int(w.perEntry);
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/composed/goals/priors/orient.h b/composed/goals/priors/orient.h
+--- a/composed/goals/priors/orient.h	2026-12-06 21:23:27.459018937 -0600
++++ b/composed/goals/priors/orient.h	2026-12-06 21:23:27.481143167 -0600
+@@ -67,7 +67,7 @@
+     const int conditions = int(seg.mates().size());
+ 
+     auto widths = [&] {
+-        return priors.widths(seg.space(), conditions, !os.useTruth, os.window).total;
++        return priors.widths(seg.space(), conditions).total;
+     };
+     st.bitsBefore   = widths();
+     st.priorsBefore = int(priors.size());
+@@ -130,7 +130,7 @@
+             // that the removal changes.
+             priors.remove(key);
+             for (const Prior& q : pointing)
+-                priors.add(Prior{q.key, gone.child, q.dist + gone.dist, q.d});
++                priors.add(Prior{q.key, gone.child, q.dist + gone.dist});
+             vt.apply({key}, log, changed);
+ 
+             // What the change touches (survey 75): the board states whose value changed, and the board
+@@ -183,7 +183,7 @@
+                 {
+                     priors.remove(key);
+                     for (const Prior& q : pointing)
+-                        priors.add(Prior{q.key, gone.child, q.dist + gone.dist, q.d});
++                        priors.add(Prior{q.key, gone.child, q.dist + gone.dist});
+                     vt.redo(log);
+                 }
+             }
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/composed/goals/priors/priors.h b/composed/goals/priors/priors.h
+--- a/composed/goals/priors/priors.h	2026-12-06 21:23:27.458962213 -0600
++++ b/composed/goals/priors/priors.h	2026-12-06 21:23:27.478117234 -0600
+@@ -1,14 +1,16 @@
+ // A piece, not a goal file by itself. Stage C of the survey code: the priors.
+ //
+ // A prior is a board state of the side that holds the priors (White, to move), with
+-// an entry of four fields (survey 56, 57; plan §3):
++// an entry of three fields (survey 56, 88; plan §3):
+ //   key       the board state's own number
+ //   child     the pointer to the child: the key of the child prior, or a condition, told
+ //             apart by a marker (C38). A condition is named by its index in the list of
+ //             conditions (the generated set).
+ //   distance  the plies from the prior to its child, the route being the optimal one
+-//   d         the depth to which the choice is certified. NONE when truth rooted: the
+-//             priors are rooted in exhaustive certainty and carry no d (survey 73).
++//
++// No certification depth is held in an entry. The bound on certification is a setting of the
++// run, the window (survey 88, 6 December 2026). This holds within the survey composition;
++// another composition may carry one.
+ //
+ // The chain of children carries the route to its end: the value of a prior is its
+ // distance plus the value of its child, and a condition has the value 0. No reference
+@@ -22,8 +24,8 @@
+ // Each is fixed here only to run the example. It is a variable front that can be changed for
+ // another irreversible segmented boundary, and nothing below is a requirement of the approach.
+ // Search this tag to find them all:  grep -n "VARIABLE FRONT"
+-//   [row 11] The entry: key, child (a pointer to the child's row, or a condition told apart by a marker bit, C38), distance in plies to the child (C39), and d. Each width is derived from the counts and limits and is not fixed (survey 30). Open: how a key and header are written (survey 34); a child written otherwise.
+-//   [row 10] d: the certification depth that is checked, none when truth rooted (survey 73).
++//   [row 11] The entry: key, child (a pointer to the child's row, or a condition told apart by a marker bit, C38), distance in plies to the child (C39). Each width is derived from the counts and limits and is not fixed (survey 30). Open: how a key and header are written (survey 34); a child written otherwise.
++//   [row 10] The bound on certification: a setting of the run (the window), not a field of the entry (survey 88).
+ // ============================================================================
+ 
+ #ifndef PRIORS_PRIORS_H_INCLUDED
+@@ -40,13 +42,11 @@
+ namespace priors {
+ 
+ constexpr int Inf32 = 1 << 20;  // no value: not resolved
+-constexpr int NoD   = -1;
+ 
+ struct Prior {
+     int key;
+     int child;  // the key of the child prior, or -1 - (index of a condition)
+     int dist;   // plies to the child
+-    int d;      // certified depth, or NoD
+ };
+ 
+ inline bool child_is_condition(const Prior& p) { return p.child < 0; }
+@@ -142,21 +142,19 @@
+         return most;
+     }
+ 
+-    // Widths in bits worked out from the counts and the limits (survey 30). `window` is
+-    // the largest d that occurs, used where the priors carry one.
++    // Widths in bits worked out from the counts and the limits (survey 30).
+     struct Widths {
+-        int      key, childPointer, marker, dist, d;
++        int      key, childPointer, marker, dist;
+         uint64_t perEntry, total;
+     };
+ 
+-    Widths widths(int numberSpace, int conditions, bool carriesD, int largestD) const {
++    Widths widths(int numberSpace, int conditions) const {
+         Widths w{};
+         w.key          = bit_length(uint64_t(numberSpace - 1));
+         w.marker       = 1;
+         w.childPointer = bit_length(uint64_t(std::max<size_t>(rows_.size(), size_t(std::max(conditions, 1))) - 1));
+         w.dist         = bit_length(uint64_t(largest_distance()));
+-        w.d            = carriesD ? bit_length(uint64_t(largestD)) : 0;
+-        w.perEntry     = uint64_t(w.key + w.marker + w.childPointer + w.dist + w.d);
++        w.perEntry     = uint64_t(w.key + w.marker + w.childPointer + w.dist);
+         w.total        = w.perEntry * rows_.size();
+         return w;
+     }
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/krvkr/README.md b/krvkr/README.md
+--- a/krvkr/README.md	2026-12-06 21:23:27.465143419 -0600
++++ b/krvkr/README.md	2026-12-06 21:23:27.501354981 -0600
+@@ -1,5 +1,7 @@
+ # The survey applied to KRvKR, depth built
+ 
++**The entry carries no d (6 December 2026, survey goal statement 88).** A prior's entry is the key, the child and the distance to the child. The window stays a setting of the run. No limit on chain length (such as the 50 or 75 move rule) is built. Bit figures in this file and in `outputs/` from before this date include d and are left as recorded; `outputs/no_d/` holds the same sweep run without it, and `saved/krvkr_priors_w6_s2.txt` has the shorter entry.
++
+ This is the survey's construction (stage C's depth built mode) applied to a second segment, KRvKR: White king and rook against Black king and rook. No KRvKR tablebase was used or is needed to run it. Stage C's workflow files are not changed in behaviour (since 5 December 2026 their comments mark the variable fronts); the KRvKR segment is a new `segment.h` behind the seam (C42). `goals/priors/` is the composed survey code as before (stages A, B and C). `goals/krvkr/` holds the new segment, the goal, and byte for byte copies of stage C's `priors.h`, `between.h`, `construct_depth.h`, `boundary.h`, `conditions.h` (copied only so that they find the new `segment.h`).
+ 
+ **Everything here is a demonstration of principle, not a requirement of the survey's code.** Where the survey did not fix something and the code needed it, the choice is listed in section 3 as a choice of integrated specification, replaceable.
+@@ -129,7 +131,7 @@
+ | 7 | The mode of construction | `construct_truth.h`, `construct_depth.h`, `krvk_c.cpp`, `krvkr_c.cpp` |
+ | 8 | The window | `construct_depth.h`, `krvk_c.cpp`, `krvkr_c.cpp` |
+ | 9 | The spacing and placement | `construct_truth.h`, `construct_depth.h` |
+-| 10 | d and the depth of navigation | `priors.h`, `between.h` |
++| 10 | The bound on certification (a setting of the run) and the depth of navigation | `priors.h`, `between.h` |
+ | 11 | The key, the child and the distance | `boundary.h`, `priors.h` |
+ | 12 | The metric of a value | `walk.h`, `segment.h` (both) |
+ | 13 | Which side's priors are held, and the colour mirror | `segment.h` (both) |
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/krvkr/check_krvkr_self.py b/krvkr/check_krvkr_self.py
+--- a/krvkr/check_krvkr_self.py	2026-12-06 21:23:27.464963260 -0600
++++ b/krvkr/check_krvkr_self.py	2026-12-06 21:23:27.500585712 -0600
+@@ -203,7 +203,7 @@
+     for line in open(PRIORS):
+         if line.startswith('#') or not line.strip(): continue
+         left, pf, right = [x.strip() for x in line.split('|')]
+-        key, child, dist, d = map(int, left.split())
++        key, child, dist = map(int, left.split())
+         kind, cf = right.split(' ', 1)
+         rows[key] = (child, dist, pf, kind, cf)
+     bad = 0
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/krvkr/goals/krvkr/construct_depth.h b/krvkr/goals/krvkr/construct_depth.h
+--- a/krvkr/goals/krvkr/construct_depth.h	2026-12-06 21:23:27.463133591 -0600
++++ b/krvkr/goals/krvkr/construct_depth.h	2026-12-06 21:23:27.498215344 -0600
+@@ -2,7 +2,8 @@
+ // construction, phase 1 (survey 73, 76, 83; C24, C39, C41).
+ //
+ // No truth source is used. The priors are built out from the conditions, back to front, by
+-// the pruned proof tree to the window W, chained, and each entry carries d = W.
++// the pruned proof tree to the window W, chained. W is a setting of the run and no entry
++// holds it (survey 88).
+ //
+ // WHAT MUST EXIST, whatever the spacing (the designer's requirement of 4 December 2026):
+ // a prior that informs a board state about a deviation the tree cannot reach on its own.
+@@ -32,7 +33,7 @@
+ // Each is fixed here only to run the example. It is a variable front that can be changed for
+ // another irreversible segmented boundary, and nothing below is a requirement of the approach.
+ // Search this tag to find them all:  grep -n "VARIABLE FRONT"
+-//   [row 7] The mode: depth built, no truth source, each prior carrying d (survey 73). Open: the truth rooted mode.
++//   [row 7] The mode: depth built, no truth source, certified to the window of the run (survey 73, 88). Open: the truth rooted mode.
+ //   [row 8] The window W: the depth to which the pruned proof tree certifies, a setting (survey 87; C13).
+ //   [row 9] The placement: the priors that must exist are placed lowest layer of hidden routes first, with spacing seeds only at or below that layer, and the first move and reply in the engine's move order among equals (C46, C31). Open: the spacing, and another rule of placement.
+ // ============================================================================
+@@ -79,7 +80,7 @@
+             return false;
+         if (seg.mate(black))
+         {
+-            out = Prior{n, -1 - seg.mate_index(black), vt.depth() - remaining + 1, vt.depth()};
++            out = Prior{n, -1 - seg.mate_index(black), vt.depth() - remaining + 1};
+             return true;
+         }
+         if (remaining < 2)
+@@ -102,7 +103,7 @@
+         // a prior as the table was made: one added since, in the same pass, is not yet a leaf of it
+         if (seg.white(next) && vt.value_at(0, next) < Inf32)
+         {
+-            out = Prior{n, next, vt.depth() - remaining, vt.depth()};
++            out = Prior{n, next, vt.depth() - remaining};
+             return true;
+         }
+         at = next;
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/krvkr/goals/krvkr/krvkr_c.cpp b/krvkr/goals/krvkr/krvkr_c.cpp
+--- a/krvkr/goals/krvkr/krvkr_c.cpp	2026-12-06 21:23:27.462727083 -0600
++++ b/krvkr/goals/krvkr/krvkr_c.cpp	2026-12-06 21:23:27.497459012 -0600
+@@ -175,7 +175,7 @@
+             dBlackResolved += res;
+         }
+     }
+-    const auto dw = dp.widths(ds.space(), int(ds.mates().size()), true, Wd);
++    const auto dw = dp.widths(ds.space(), int(ds.mates().size()));
+     say("downstream KRvK built priors " + num(dp.size()) + " bits " + num(dw.total) + " window " + num(Wd) + " spacing " + num(Sd)
+         + " rounds " + num(dst.rounds) + " white_states " + num(dWhite) + " white_resolved " + num(dWhiteResolved)
+         + " black_states " + num(dBlack) + " black_resolved " + num(dBlackResolved) + " hidden_routes " + num(dHidden)
+@@ -222,7 +222,7 @@
+     const auto         st = kr::priors::build_depth(seg, pri, W, S);
+     const double       built = since(t0);
+     const kr::priors::ValueTable vt(seg, pri, W);
+-    const auto w = pri.widths(seg.core(), int(seg.mates().size()), true, W);
++    const auto w = pri.widths(seg.core(), int(seg.mates().size()));
+     int condChildren = 0, mateChildren = 0;
+     for (const auto& p : pri.rows())
+         if (kr::priors::child_is_condition(p))
+@@ -233,7 +233,7 @@
+     say("construction rounds " + num(st.rounds) + " spaced " + num(st.spaced) + " completed " + num(st.completed) + " forward "
+         + num(st.forward) + " stuck " + num(st.stuck) + " seconds " + num(built));
+     say("priors " + num(pri.size()) + " largest_distance " + num(pri.largest_distance()) + " entry_bits key " + num(w.key) + " marker "
+-        + num(w.marker) + " child " + num(w.childPointer) + " distance " + num(w.dist) + " d " + num(w.d) + " per_entry "
++        + num(w.marker) + " child " + num(w.childPointer) + " distance " + num(w.dist) + " per_entry "
+         + num(w.perEntry) + " total_bits " + num(w.total) + " children_that_are_conditions " + num(condChildren)
+         + " of_which_mates " + num(mateChildren));
+ 
+@@ -331,14 +331,14 @@
+         }
+         std::ofstream out(dir + "/krvkr_priors_w" + num(W) + "_s" + num(S) + ".txt");
+         out << "# krvkr priors. window " << W << " spacing " << S << " priors " << pri.size() << " core " << seg.core() << "\n";
+-        out << "# key child dist d | prior_fen | child_kind(P prior, C condition) child_fen\n";
++        out << "# key child dist | prior_fen | child_kind(P prior, C condition) child_fen\n";
+         std::vector<kr::priors::Prior> rows = pri.rows();
+         std::sort(rows.begin(), rows.end(), [](const kr::priors::Prior& a, const kr::priors::Prior& c) { return a.key < c.key; });
+         for (const auto& r : rows)
+         {
+             const bool cond = kr::priors::child_is_condition(r);
+             const int  cn   = cond ? seg.mates()[size_t(kr::priors::condition_of(r))] : r.child;
+-            out << r.key << " " << r.child << " " << r.dist << " " << r.d << " | " << seg.fen_of_number(r.key) << " | "
++            out << r.key << " " << r.child << " " << r.dist << " | " << seg.fen_of_number(r.key) << " | "
+                 << (cond ? "C " : "P ") << seg.fen_of_number(cn) << "\n";
+         }
+         say("saved values and priors in " + dir);
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/krvkr/goals/krvkr/priors.h b/krvkr/goals/krvkr/priors.h
+--- a/krvkr/goals/krvkr/priors.h	2026-12-06 21:23:27.462593674 -0600
++++ b/krvkr/goals/krvkr/priors.h	2026-12-06 21:23:27.496662542 -0600
+@@ -1,14 +1,16 @@
+ // A piece, not a goal file by itself. Stage C of the survey code: the priors.
+ //
+ // A prior is a board state of the side that holds the priors (White, to move), with
+-// an entry of four fields (survey 56, 57; plan §3):
++// an entry of three fields (survey 56, 88; plan §3):
+ //   key       the board state's own number
+ //   child     the pointer to the child: the key of the child prior, or a condition, told
+ //             apart by a marker (C38). A condition is named by its index in the list of
+ //             conditions (the generated set).
+ //   distance  the plies from the prior to its child, the route being the optimal one
+-//   d         the depth to which the choice is certified. NONE when truth rooted: the
+-//             priors are rooted in exhaustive certainty and carry no d (survey 73).
++//
++// No certification depth is held in an entry. The bound on certification is a setting of the
++// run, the window (survey 88, 6 December 2026). This holds within the survey composition;
++// another composition may carry one.
+ //
+ // The chain of children carries the route to its end: the value of a prior is its
+ // distance plus the value of its child, and a condition has the value 0. No reference
+@@ -22,8 +24,8 @@
+ // Each is fixed here only to run the example. It is a variable front that can be changed for
+ // another irreversible segmented boundary, and nothing below is a requirement of the approach.
+ // Search this tag to find them all:  grep -n "VARIABLE FRONT"
+-//   [row 11] The entry: key, child (a pointer to the child's row, or a condition told apart by a marker bit, C38), distance in plies to the child (C39), and d. Each width is derived from the counts and limits and is not fixed (survey 30). Open: how a key and header are written (survey 34); a child written otherwise.
+-//   [row 10] d: the certification depth that is checked, none when truth rooted (survey 73).
++//   [row 11] The entry: key, child (a pointer to the child's row, or a condition told apart by a marker bit, C38), distance in plies to the child (C39). Each width is derived from the counts and limits and is not fixed (survey 30). Open: how a key and header are written (survey 34); a child written otherwise.
++//   [row 10] The bound on certification: a setting of the run (the window), not a field of the entry (survey 88).
+ // ============================================================================
+ 
+ #ifndef PRIORS_PRIORS_H_INCLUDED
+@@ -40,13 +42,11 @@
+ namespace priors {
+ 
+ constexpr int Inf32 = 1 << 20;  // no value: not resolved
+-constexpr int NoD   = -1;
+ 
+ struct Prior {
+     int key;
+     int child;  // the key of the child prior, or -1 - (index of a condition)
+     int dist;   // plies to the child
+-    int d;      // certified depth, or NoD
+ };
+ 
+ inline bool child_is_condition(const Prior& p) { return p.child < 0; }
+@@ -142,21 +142,19 @@
+         return most;
+     }
+ 
+-    // Widths in bits worked out from the counts and the limits (survey 30). `window` is
+-    // the largest d that occurs, used where the priors carry one.
++    // Widths in bits worked out from the counts and the limits (survey 30).
+     struct Widths {
+-        int      key, childPointer, marker, dist, d;
++        int      key, childPointer, marker, dist;
+         uint64_t perEntry, total;
+     };
+ 
+-    Widths widths(int numberSpace, int conditions, bool carriesD, int largestD) const {
++    Widths widths(int numberSpace, int conditions) const {
+         Widths w{};
+         w.key          = bit_length(uint64_t(numberSpace - 1));
+         w.marker       = 1;
+         w.childPointer = bit_length(uint64_t(std::max<size_t>(rows_.size(), size_t(std::max(conditions, 1))) - 1));
+         w.dist         = bit_length(uint64_t(largest_distance()));
+-        w.d            = carriesD ? bit_length(uint64_t(largestD)) : 0;
+-        w.perEntry     = uint64_t(w.key + w.marker + w.childPointer + w.dist + w.d);
++        w.perEntry     = uint64_t(w.key + w.marker + w.childPointer + w.dist);
+         w.total        = w.perEntry * rows_.size();
+         return w;
+     }
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/krvkr/goals/priors/construct_depth.h b/krvkr/goals/priors/construct_depth.h
+--- a/krvkr/goals/priors/construct_depth.h	2026-12-06 21:23:27.464341331 -0600
++++ b/krvkr/goals/priors/construct_depth.h	2026-12-06 21:23:27.500014706 -0600
+@@ -2,7 +2,8 @@
+ // construction, phase 1 (survey 73, 76, 83; C24, C39, C41).
+ //
+ // No truth source is used. The priors are built out from the conditions, back to front, by
+-// the pruned proof tree to the window W, chained, and each entry carries d = W.
++// the pruned proof tree to the window W, chained. W is a setting of the run and no entry
++// holds it (survey 88).
+ //
+ // WHAT MUST EXIST, whatever the spacing (the designer's requirement of 4 December 2026):
+ // a prior that informs a board state about a deviation the tree cannot reach on its own.
+@@ -32,7 +33,7 @@
+ // Each is fixed here only to run the example. It is a variable front that can be changed for
+ // another irreversible segmented boundary, and nothing below is a requirement of the approach.
+ // Search this tag to find them all:  grep -n "VARIABLE FRONT"
+-//   [row 7] The mode: depth built, no truth source, each prior carrying d (survey 73). Open: the truth rooted mode.
++//   [row 7] The mode: depth built, no truth source, certified to the window of the run (survey 73, 88). Open: the truth rooted mode.
+ //   [row 8] The window W: the depth to which the pruned proof tree certifies, a setting (survey 87; C13).
+ //   [row 9] The placement: the priors that must exist are placed lowest layer of hidden routes first, with spacing seeds only at or below that layer, and the first move and reply in the engine's move order among equals (C46, C31). Open: the spacing, and another rule of placement.
+ // ============================================================================
+@@ -79,7 +80,7 @@
+             return false;
+         if (seg.mate(black))
+         {
+-            out = Prior{n, -1 - seg.mate_index(black), vt.depth() - remaining + 1, vt.depth()};
++            out = Prior{n, -1 - seg.mate_index(black), vt.depth() - remaining + 1};
+             return true;
+         }
+         if (remaining < 2)
+@@ -102,7 +103,7 @@
+         // a prior as the table was made: one added since, in the same pass, is not yet a leaf of it
+         if (seg.white(next) && vt.value_at(0, next) < Inf32)
+         {
+-            out = Prior{n, next, vt.depth() - remaining, vt.depth()};
++            out = Prior{n, next, vt.depth() - remaining};
+             return true;
+         }
+         at = next;
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/krvkr/goals/priors/construct_truth.h b/krvkr/goals/priors/construct_truth.h
+--- a/krvkr/goals/priors/construct_truth.h	2026-12-06 21:23:27.463743978 -0600
++++ b/krvkr/goals/priors/construct_truth.h	2026-12-06 21:23:27.499231480 -0600
+@@ -120,7 +120,7 @@
+         if (c >= spacingMoves)
+         {
+             const int childTruth = downNearest < 0 ? 0 : seg.truth(downNearest);
+-            priors.add(Prior{n, downNearest, seg.truth(n) - childTruth, NoD});
++            priors.add(Prior{n, downNearest, seg.truth(n) - childTruth});
+             nearest[n] = n;
+             count[n]   = 0;
+             ++st.priors;
+@@ -155,11 +155,11 @@
+     {
+         const LineStep ls = line_step(seg, at);
+         if (!ls.ok || ++steps > 64)
+-            return Prior{n, -1, seg.truth(n), NoD};
++            return Prior{n, -1, seg.truth(n)};
+         if (ls.condition >= 0)
+-            return Prior{n, -1 - ls.condition, seg.truth(n), NoD};
++            return Prior{n, -1 - ls.condition, seg.truth(n)};
+         if (priors.has(ls.next))
+-            return Prior{n, ls.next, seg.truth(n) - seg.truth(ls.next), NoD};
++            return Prior{n, ls.next, seg.truth(n) - seg.truth(ls.next)};
+         at = ls.next;
+     }
+ }
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/krvkr/goals/priors/krvk_c.cpp b/krvkr/goals/priors/krvk_c.cpp
+--- a/krvkr/goals/priors/krvk_c.cpp	2026-12-06 21:23:27.464671325 -0600
++++ b/krvkr/goals/priors/krvk_c.cpp	2026-12-06 21:23:27.500362416 -0600
+@@ -21,7 +21,7 @@
+ //
+ //   STAGE_C_MODES          truth,depth        which constructions (survey 73)
+ //   STAGE_C_SPACINGS       1,2,3,5            moves of the side holding the priors (survey 74, 76)
+-//   STAGE_C_WINDOWS        4                  plies, the certified depth d of the depth built mode
++//   STAGE_C_WINDOWS        4                  plies, the window of the depth built mode, a setting of the run (survey 88)
+ //   STAGE_C_TRIES          0                  priors tried in phase 2 per run, 0 for no cap
+ //   STAGE_C_PASSES         10                 passes of phase 2 at most; it stops when one removes nothing
+ //   STAGE_C_ALLOWANCE      10000              board states a play may walk (C12)
+@@ -234,14 +234,14 @@
+     const Numbering& nb = seg.numbering();
+     out << "# stage C priors. mode " << mode << " spacing " << S << " window " << W << " stage " << stage << " priors "
+         << pri.size() << "\n";
+-    out << "# key child dist d | prior_fen | child_kind(P prior, C condition) child_fen\n";
++    out << "# key child dist | prior_fen | child_kind(P prior, C condition) child_fen\n";
+     std::vector<Prior> rows = pri.rows();
+     std::sort(rows.begin(), rows.end(), [](const Prior& a, const Prior& c) { return a.key < c.key; });
+     for (const Prior& r : rows)
+     {
+         const bool cond = child_is_condition(r);
+         const int  cn   = cond ? seg.mates()[size_t(condition_of(r))] : r.child;
+-        out << r.key << " " << r.child << " " << r.dist << " " << r.d << " | " << fen_of(b, nb.state(r.key)) << " | "
++        out << r.key << " " << r.child << " " << r.dist << " | " << fen_of(b, nb.state(r.key)) << " | "
+             << (cond ? "C " : "P ") << fen_of(b, nb.state(cn)) << "\n";
+     }
+ }
+@@ -288,11 +288,11 @@
+     auto judge = [&](const std::string& stage) -> Coverage {
+         ms.depth = std::max(pri.largest_distance(), 2);
+         const Coverage cv = measure(seg, pri, ms);
+-        const auto w = pri.widths(seg.space(), int(seg.mates().size()), !truthMode, pt.window);
++        const auto w = pri.widths(seg.space(), int(seg.mates().size()));
+         const std::string h = head + stage + " ";
+         say(h + "priors " + num(pri.size()) + " largest_distance " + num(pri.largest_distance()) + " depth " + num(ms.depth));
+         say(h + "entry_bits key " + num(w.key) + " marker " + num(w.marker) + " child " + num(w.childPointer) + " distance "
+-            + num(w.dist) + " d " + num(w.d) + " per_entry " + num(w.perEntry) + " total_bits " + num(w.total));
++            + num(w.dist) + " per_entry " + num(w.perEntry) + " total_bits " + num(w.total));
+         say(h + "coverage won " + num(cv.won) + " covered " + num(cv.covered) + " slower " + num(cv.slower) + " unresolved "
+             + num(cv.unresolved) + " impossible " + num(cv.impossible) + " never_won " + num(cv.neverWon)
+             + " boundary_certified " + num(cv.boundaryCertified));
+@@ -334,7 +334,7 @@
+     const Coverage cv = judge("oriented");
+     save(cfg, seg, pri, mode, S, pt.window, "oriented");
+ 
+-    const auto w = pri.widths(seg.space(), int(seg.mates().size()), !truthMode, pt.window);
++    const auto w = pri.widths(seg.space(), int(seg.mates().size()));
+     pt.priors          = pri.size();
+     pt.bits            = w.total;
+     pt.entryBits       = int(w.perEntry);
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/krvkr/goals/priors/orient.h b/krvkr/goals/priors/orient.h
+--- a/krvkr/goals/priors/orient.h	2026-12-06 21:23:27.463549598 -0600
++++ b/krvkr/goals/priors/orient.h	2026-12-06 21:23:27.499071223 -0600
+@@ -67,7 +67,7 @@
+     const int conditions = int(seg.mates().size());
+ 
+     auto widths = [&] {
+-        return priors.widths(seg.space(), conditions, !os.useTruth, os.window).total;
++        return priors.widths(seg.space(), conditions).total;
+     };
+     st.bitsBefore   = widths();
+     st.priorsBefore = int(priors.size());
+@@ -130,7 +130,7 @@
+             // that the removal changes.
+             priors.remove(key);
+             for (const Prior& q : pointing)
+-                priors.add(Prior{q.key, gone.child, q.dist + gone.dist, q.d});
++                priors.add(Prior{q.key, gone.child, q.dist + gone.dist});
+             vt.apply({key}, log, changed);
+ 
+             // What the change touches (survey 75): the board states whose value changed, and the board
+@@ -183,7 +183,7 @@
+                 {
+                     priors.remove(key);
+                     for (const Prior& q : pointing)
+-                        priors.add(Prior{q.key, gone.child, q.dist + gone.dist, q.d});
++                        priors.add(Prior{q.key, gone.child, q.dist + gone.dist});
+                     vt.redo(log);
+                 }
+             }
+diff -ruN -x '*_no_d.txt' -x no_d -x saved -x outputs -x __pycache__ a/krvkr/goals/priors/priors.h b/krvkr/goals/priors/priors.h
+--- a/krvkr/goals/priors/priors.h	2026-12-06 21:23:27.463474238 -0600
++++ b/krvkr/goals/priors/priors.h	2026-12-06 21:23:27.498915768 -0600
+@@ -1,14 +1,16 @@
+ // A piece, not a goal file by itself. Stage C of the survey code: the priors.
+ //
+ // A prior is a board state of the side that holds the priors (White, to move), with
+-// an entry of four fields (survey 56, 57; plan §3):
++// an entry of three fields (survey 56, 88; plan §3):
+ //   key       the board state's own number
+ //   child     the pointer to the child: the key of the child prior, or a condition, told
+ //             apart by a marker (C38). A condition is named by its index in the list of
+ //             conditions (the generated set).
+ //   distance  the plies from the prior to its child, the route being the optimal one
+-//   d         the depth to which the choice is certified. NONE when truth rooted: the
+-//             priors are rooted in exhaustive certainty and carry no d (survey 73).
++//
++// No certification depth is held in an entry. The bound on certification is a setting of the
++// run, the window (survey 88, 6 December 2026). This holds within the survey composition;
++// another composition may carry one.
+ //
+ // The chain of children carries the route to its end: the value of a prior is its
+ // distance plus the value of its child, and a condition has the value 0. No reference
+@@ -22,8 +24,8 @@
+ // Each is fixed here only to run the example. It is a variable front that can be changed for
+ // another irreversible segmented boundary, and nothing below is a requirement of the approach.
+ // Search this tag to find them all:  grep -n "VARIABLE FRONT"
+-//   [row 11] The entry: key, child (a pointer to the child's row, or a condition told apart by a marker bit, C38), distance in plies to the child (C39), and d. Each width is derived from the counts and limits and is not fixed (survey 30). Open: how a key and header are written (survey 34); a child written otherwise.
+-//   [row 10] d: the certification depth that is checked, none when truth rooted (survey 73).
++//   [row 11] The entry: key, child (a pointer to the child's row, or a condition told apart by a marker bit, C38), distance in plies to the child (C39). Each width is derived from the counts and limits and is not fixed (survey 30). Open: how a key and header are written (survey 34); a child written otherwise.
++//   [row 10] The bound on certification: a setting of the run (the window), not a field of the entry (survey 88).
+ // ============================================================================
+ 
+ #ifndef PRIORS_PRIORS_H_INCLUDED
+@@ -40,13 +42,11 @@
+ namespace priors {
+ 
+ constexpr int Inf32 = 1 << 20;  // no value: not resolved
+-constexpr int NoD   = -1;
+ 
+ struct Prior {
+     int key;
+     int child;  // the key of the child prior, or -1 - (index of a condition)
+     int dist;   // plies to the child
+-    int d;      // certified depth, or NoD
+ };
+ 
+ inline bool child_is_condition(const Prior& p) { return p.child < 0; }
+@@ -142,21 +142,19 @@
+         return most;
+     }
+ 
+-    // Widths in bits worked out from the counts and the limits (survey 30). `window` is
+-    // the largest d that occurs, used where the priors carry one.
++    // Widths in bits worked out from the counts and the limits (survey 30).
+     struct Widths {
+-        int      key, childPointer, marker, dist, d;
++        int      key, childPointer, marker, dist;
+         uint64_t perEntry, total;
+     };
+ 
+-    Widths widths(int numberSpace, int conditions, bool carriesD, int largestD) const {
++    Widths widths(int numberSpace, int conditions) const {
+         Widths w{};
+         w.key          = bit_length(uint64_t(numberSpace - 1));
+         w.marker       = 1;
+         w.childPointer = bit_length(uint64_t(std::max<size_t>(rows_.size(), size_t(std::max(conditions, 1))) - 1));
+         w.dist         = bit_length(uint64_t(largest_distance()));
+-        w.d            = carriesD ? bit_length(uint64_t(largestD)) : 0;
+-        w.perEntry     = uint64_t(w.key + w.marker + w.childPointer + w.dist + w.d);
++        w.perEntry     = uint64_t(w.key + w.marker + w.childPointer + w.dist);
+         w.total        = w.perEntry * rows_.size();
+         return w;
+     }
