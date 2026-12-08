@@ -130,6 +130,10 @@ Each statement is an integrated specification and does not exclude other approac
 
 *Session's note under statement 90 (7 December 2026), not the designer's statement.* This holds for the settings of §9 there and for B as it was written there. How else the child may be written stays open (statement 89).
 
+91. **The n move rule is a setting of the run, applied during progression.** (7 December 2026) The designer states that the n move rule is a setting of the run, applied during progression, so that no prior is progressed whose chain to its exit passes n moves. Rests on: statements 19 and 88; the main document, §7.
+
+*Session's note under statement 91 (7 December 2026), not the designer's statement.* How the session read and built it: n moves by each side are 2n plies, and a mate on the last ply is still a mate. The chain is taken to a mate or to the next exit. An exit by a capture or pawn move starts the count again, so the downstream answer, resolved under the same n, is enough there. A move that leaves a boundary without starting the count again arrives with plies already used: for en passant this is built, with a mark on each downstream board state that needs exactly 2n plies; for a move that only gives up castling rights it is not built, since castling is not built, and there the number of plies still needed would have to be carried. In use, the plies already used and the plies still needed together may not pass 2n.
+
 ---
 
 ## 2. Statements it rests on, held elsewhere
