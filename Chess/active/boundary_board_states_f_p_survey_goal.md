@@ -126,6 +126,10 @@ Each statement is an integrated specification and does not exclude other approac
 
 89. **The child is a structural requirement; how it is expressed in bits is not a concrete specification.** (7 December 2026) The designer states that the child is a structural requirement of the survey operation: it scopes and bounds the search between two anchor points, and makes the child prior the definitive anchor to move between. How the child is expressed as information, and in how many bits, is not a concrete specification. Rests on: statements 32 and 55.
 
+90. **Keys written as gaps are applied; the child written as a choice among those within reach is too costly.** (7 December 2026) The designer states that A, the key written as the gap from the key before, is applied, and that B, the child written as which one it is among those reached at its stored distance, is too costly against the cost model. Rests on: statement 89; the survey empirical record §9.
+
+*Session's note under statement 90 (7 December 2026), not the designer's statement.* This holds for the settings of §9 there and for B as it was written there. How else the child may be written stays open (statement 89).
+
 ---
 
 ## 2. Statements it rests on, held elsewhere

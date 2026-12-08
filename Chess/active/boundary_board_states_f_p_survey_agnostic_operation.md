@@ -73,7 +73,7 @@ Each row is a front of the survey composition. The list is not exhaustive, and n
 | 8 | The window W | Test values (2 to 16) | Variable, each configuration with its own t constraints | survey 87; plan C13 |
 | 9 | The spacing | 1, 2, 3 and 5 moves of the side holding the priors | A starting orientation; may be violated where chains do not inform an optimal line | survey 74, 76 |
 | 10 | d and the largest distance | Derived from the window and the placement; none when truth rooted | The depth of search between priors follows the distance or is fixed | survey 70, 73 |
-| 11 | The key, the child and the distance | Own number under folding; a pointer to a row, or a class index with a marker bit; distance of the largest count | How a key and header are written is deliberately variable | `priors.h`; survey 34, 55 to 57; plan C38 |
+| 11 | The key, the child and the distance | Own number under folding, written as the gap from the key before in blocks with an index (survey 90); a pointer to a row, or a class index with a marker bit; distance of the largest count | How a key and header are written is deliberately variable | `priors.h`; survey 34, 55 to 57; plan C38 |
 | 12 | The metric of a value | KRvK: plies to mate. KRvKR: plies to the first exit, downstream distance not added | Plies to the exit, plies to the end of the downstream chain, or a certified bound on each | `segment.h` of KRvKR; chaining §4 |
 | 13 | Which side's priors are held | The side that wins is held; for KRvKR White's, with Black's the colour mirror | Whether the mirror is taken; valid only where both sides hold the same pieces; to be stated when priors are presented | chaining 1 |
 | 14 | Folding by symmetry | The eight board symmetries (which do not hold with pawns or castling) | Per boundary | `boundary.h`, `segment.h`; survey 17 |
@@ -106,7 +106,7 @@ These steps belong to the survey composition's choices. They do not apply to a c
 |---|---|
 | `onboarding_protocol.md` | How a session works with the designer, and a description of each file |
 | `boundary_board_states_f_p_goals_general.md` | Statements about goals in general, including the program's purpose (33) and the first blind test (34) |
-| `boundary_board_states_f_p_survey_goal.md` | The designer's statements on the survey (1 to 89) and the statements ported from the retired exact check file (§5, EC) |
+| `boundary_board_states_f_p_survey_goal.md` | The designer's statements on the survey (1 to 90) and the statements ported from the retired exact check file (§5, EC) |
 | `boundary_board_states_cost_model.md` | The cost model |
 | `boundary_board_states_f_p_survey_segment_chaining.md` | The chaining of segmented dependency units, the exit classes, the metric conditions, the open variable front and the composition of the specifications |
 | `boundary_board_states_f_p_survey_implementation.md` | The plan for the code, its choices (C-numbers) and what is built |

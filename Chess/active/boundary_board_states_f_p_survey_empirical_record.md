@@ -158,3 +158,98 @@ The break even figures are the reference's whole size divided by R. With pawns t
 **Not in these figures.** The exit lists on the generator's side, 477,108,510 bytes as written, which the total held off the machine includes (cost model §2, item 11). A window that reaches an exit moves certainty from the priors into those lists. Also not measured here: what is held, what is fetched and the time.
 
 **Calculated, not built.** With each key written as the gap from the key before, the priors would take 6,141,422 bytes (about 29.5 bits an entry).
+
+*Note added 7 December 2026: since written out and built. See §9.*
+
+---
+
+## 8. Writing the child as a choice among those within reach
+
+*Read with this note, added 7 December 2026: the figures of 37.3 and 22.4 bits below leave out what is needed to find where an entry ends. Written out, B takes 41.5 bits an entry and A with B 27.2 (§9).*
+
+The session's record (7 December 2026), made at the designer's direction. It follows survey goal statements 32, 55 and 89: the child stays as the anchor, and only how it is written is in question. **Calculated from the built priors. Nothing is built or tried in play.**
+
+**The writing considered (the session's).** From the prior's board state, make every legal move of both sides out to exactly the stored distance, within the boundary and into its winning exits. Take the priors and end conditions found there, in a fixed order, and write which one is the child. The reader rebuilds the choices first, so it knows how many there are and how wide the field is.
+
+**What was counted.** Settings and files as in §7 (window 8, spacing 2, phase 2, up to 4 men; same machine). 336 of the 2,060 boundaries have priors. Up to 300 priors were taken from each, evenly spaced in key order, 34,850 in all, and weighted to the 1,664,347. Stored distances run from 2 to 8 plies. A separate counter, not part of the program's code, which it only reads. In every case taken, the true child was among the rebuilt choices.
+
+| | All | Without pawns | With pawns |
+|---|---|---|---|
+| Choices, mean | 10,341 | 10,522 | 9,109 |
+| Child and marker as written now, bits | 18.8 | 18.8 | 19.0 |
+| As a choice, bits | 11.7 | 11.7 | 11.4 |
+| Entry as written now, bits | 44.4 | 44.8 | 41.8 |
+| Entry with the choice, bits | 37.3 | 37.7 | 34.3 |
+| Board states walked to rebuild one prior's choices, mean | 150,940 | 164,082 | 61,587 |
+
+Bits for the choice, over all: a tenth need 8 or fewer, the middle value is 11, a tenth need 16 or more, the most is 18.
+
+**Against the break even of §7** (20.9 bits, win/draw/loss and distance). With the choice alone, 37.3 bits. With the choice and the keys written as gaps (§7), about 22.4 bits. Both calculated, without the index needed to reach an entry among gaps, and without compression.
+
+**What changes with it.** The session's reading. None of these is measured.
+
+| Cost model item | Effect |
+|---|---|
+| Total stored | Down, as calculated above |
+| Time in use | Up: the walk above for each child read. Not timed |
+| Fetched | Likely up where priors are held off the machine, since the reader must find which board states reached are priors |
+| Held on the machine | Some more, for the walk |
+| Building | A further pass to write the choices. A change in which board states are priors changes the choices, so entries would be written again |
+| Coverage | The same child and the same priors, so unchanged in principle. Not tried |
+
+As the present build plays, the value of a prior is found by following child after child to the end of the chain, so each link would need its own walk unless its result is kept.
+
+**Not counted.** A narrower rule for what is within reach, which might leave fewer choices.
+
+---
+
+## 9. Routes measured: the key as gaps (A) and the child as a choice (B)
+
+The session's record (7 December 2026), at the designer's direction. The process is that of the cost model, §2 item 15. The measuring code is not kept in the program, so what it did is described here.
+
+**Held the same.** The settings, cases and machine of §7. The same priors, each with the same child, in every route. Layouts and the block of 64 entries are the session's choices.
+
+**How each route was written.**
+- **Now (before A).** Key whole, marker, child as a row or record number, distance. Every entry the same width.
+- **A.** Entries in key order in blocks of 64. An index holds each block's first key and where the block starts. Each further entry holds the gap from the key before (its length less one in zero bits, a one, then its lower bits), followed by marker, child and distance as before.
+- **B.** Marker and child replaced by which one the child is among the priors and end conditions reached from the prior in exactly its stored distance by any legal moves of both sides, in the order of their numbers. One width for a block, the widest needed in it, since otherwise a reader cannot tell where an entry ends.
+
+**How it was checked and timed.**
+- Size: A written for all 1,664,347 entries. B, and A with B, on 30,581 entries (up to 4 blocks a boundary), weighted.
+- Read back: A, every entry. B, 300 reads spread evenly over the priors, finding the child by a walk with moves made when asked for, as play makes them: all 300 gave the stored child.
+- Time to read one entry: 20,000 reads a boundary, weighted, for now and A. For B, the 300 walks.
+- Entries one move needs: for each of the 800 saved starting board states, the search between priors run once, counting the priors it met and those further along their chains.
+
+| Route | Bits per entry, with index | Entries and index, bytes | Over the reference (with distance) | Time to read one entry |
+|---|---|---|---|---|
+| Now | 44.4 | 9,233,000 | 2.12 | 0.14 µs |
+| A | 30.1 | 6,261,000 | 1.44 | 0.41 µs |
+| B | 41.5 | 8,625,000 | 1.98 | 0.2 s (middle 0.05 s, longest 3.4 s) |
+| A with B | 27.2 | 5,657,000 | 1.30 | 0.2 s |
+
+Break even is 20.9 bits (§7).
+
+**Entries B has to read for a move.** None for 455 of the 800. For the other 345, the middle number is 2,058 and the mean 3,719. At the mean walk that is about 7 minutes for the middle one: an estimate from the two measurements, with nothing kept from an earlier move.
+
+**Balance.**
+
+| Step | Storage saved | Time added to each entry read |
+|---|---|---|
+| Now to A | 2,970,000 bytes | 0.28 µs |
+| A to A with B | 605,000 bytes | 0.2 s |
+
+**A in the program's code** (survey goal statement 90).
+- All 2,060 priors files rewritten: 1,664,347 entries read back the same, at 30.1 bits with the index. Files 9,298,232 bytes before and 6,343,602 after, headers included: 2.14 and 1.46 times the reference.
+- The 28 boundaries of 3 men built again from the start gave the same priors and the same files as the rewrite. Their state check: 367,868 board states, 0 false and 0 missed wins.
+- The 800 games: all mates, and the same moves, board states walked and boundaries in every game.
+
+| In the 800 games | Before | After |
+|---|---|---|
+| Held on the machine, counted as the file, middle / largest, bytes | 24,418 / 1,787,187 | 18,540 / 1,189,711 |
+| Pages read, middle game | 57 | 53.5 |
+| Time for all games, one run of each side by side, seconds | 1,563 | 1,571 |
+
+This build loads a boundary's file and unpacks it, as before, so the memory actually used in play was not changed or measured, and the time to read from blocks (0.41 µs) is not what play does. Reading single blocks is not built.
+
+**Not measured.** The reference's time for the same answers; what is fetched where priors are held off the machine; anything beyond up to 4 men at window 8 and spacing 2. Coverage is not the same as the reference's (§7).
+
