@@ -66,7 +66,7 @@ The survey operation is one composition of integrated specifications. Its record
 
 ## Where WDL comes from, and how DTZ is regenerated
 
-**(designer)** The WDL prior comes out of the same flood. Wins and losses are the forced positions it reaches, and draws are what it cannot reach. Draw positions are not certified one by one. They cannot reach an exit by force while one side drives for advantage, so the exhaustive flood verifies them implicitly. This is the only sense in which spacing appears in the operation, and the work it saves is the explicit certification of draws.
+**(designer)** The WDL prior comes out of the same flood. Wins and losses are the forced positions it reaches, and draws are what it cannot reach. Draw positions are certified by the process itself. The generator defines every exit and the flood is exhaustive, so a position that cannot reach an exit by force is a certified draw, not an approximation. This is the only sense in which spacing appears in the operation, and what it saves is the work of certifying draws explicitly, position by position.
 
 **(designer)** The WDL prior carries the understanding forward downstream. Where the back-to-front run shows a path to resolve a position optimally, the position is a win or a loss. Where it shows none, the position can be directed to a region outside the reach of force.
 
@@ -98,7 +98,7 @@ The survey operation is one composition of integrated specifications. Its record
 These savings were calculated against the cost model for the composition under decoupling. None has yet been tested against empirical results.
 
 - **(designer)** DTZ is not resolved, generated and stored for every irreversible segmented boundary. It is regenerated from the generators with the help of the WDL prior.
-- **(designer)** Draw positions need no full certification. They appear as what the flood cannot reach.
+- **(designer)** Draw positions need no explicit certification. The process certifies them: a position that cannot reach an exit by force is a certified draw.
 - **(designer)** The generator is not a storage burden, because it is generative and can run off host.
 - **(designer)** Priors and their progression sit off host, so the host holds only the ledger.
 - **(designer)** Boundaries with metric conditions are in scope, which Syzygy does not currently approach.
@@ -119,7 +119,7 @@ The number of positions in the priors is not reduced (§5, item 6). The expected
 
 1. **Gap keys.** **(reading)** Gap keys were a saving by spacing, and the designer states that no spacing saving remains in the operation. They are read as set aside with it. The designer confirmed on 10 December that spacing is emergent from the flood and is not a storage saving.
 2. **Statements 89 to 92** (the n-move rule, answers as differences). The direction does not say whether they carry into the second composition. They are not dropped here, and the question stays open.
-3. **Completeness of exits.** **(reading)** The rule that unreached means draw holds only if the exits of a boundary are complete, and the boundaries downstream hold certified values. This is a precondition of the WDL prior.
+3. **Completeness of exits.** **(reading)** The rule that unreached means draw holds only if the exits of a boundary are complete, and the boundaries downstream hold certified values. This is a precondition of the WDL prior and of the draw certificate: with complete exits and certified downstream values the unreached positions are certified draws, and without them the result would be an approximation.
 4. **Regenerate or store.** The cost of regenerating DTZ from WDL and the generator, against storing it, is not measured. **(reading)** The choice is made per boundary, and the ledger is where it is recorded.
 5. **Metric conditions.** Syzygy leaves out positions with castling rights, and covers the 50-move rule with WDL50 and DTZ50 values that assume the count has just been reset (python-chess Syzygy documentation, https://python-chess.readthedocs.io/en/v1.9.3/syzygy.html). Here the metric conditions belong to a boundary's identity. How the 50-move count enters the WDL prior under decoupling is open. Syzygy keeps five WDL values, with cursed wins and blessed losses, and the main document follows the rule with no limit kept as a calibration (§7).
 6. **Play time.** The designer states that DTZ generation can be an off-host process. Whether priors are also generated and dropped during play, or only while building, is not stated.
