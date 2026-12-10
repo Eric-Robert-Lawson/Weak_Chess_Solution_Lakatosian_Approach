@@ -84,6 +84,7 @@ Each row is a front of the survey composition. The list is not exhaustive, and n
 | 19 | The storage outside the window | A stand-in: everything in the window | What the storage is and how it is connected (a disk, a server, other) | cost model 15 |
 | 20 | The search between priors | A pruned proof tree made with the move generator only, no engine search; its depth follows the stored distance to the child | Another approach in its place; a fixed distance between children | `between.h`; survey 51, 62 to 64, 70, 77; plan §1 |
 | 21 | The n move rule | In the code that takes any boundary: n is 50 unless given, 0 is no limit; nothing past 2n plies is certified or kept as a prior; a move that leaves a boundary without starting the count again is judged with that ply used (en passant only) | Another n, no limit, another rule; carrying the plies still needed where a boundary holds castling rights | survey 19, 88, 91; main document §7 |
+| 22 | The stored answers | In the code that takes any boundary: one bit per board state, in blocks of 16,384 numbers packed one by one, on their own or as the difference from a boundary the exits lead to (a pawn a step further on, or without en passant), at most 2 differences in a chain; a boundary that is its own mirror folded inside | Another packing, block size, chain or base, including one reached by a symmetry or other operation; the same for priors | `answers.h`, `naming.h`; survey 92; empirical record §10 |
 
 ---
 
@@ -107,7 +108,7 @@ These steps belong to the survey composition's choices. They do not apply to a c
 |---|---|
 | `onboarding_protocol.md` | How a session works with the designer, and a description of each file |
 | `boundary_board_states_f_p_goals_general.md` | Statements about goals in general, including the program's purpose (33) and the first blind test (34) |
-| `boundary_board_states_f_p_survey_goal.md` | The designer's statements on the survey (1 to 91) and the statements ported from the retired exact check file (§5, EC) |
+| `boundary_board_states_f_p_survey_goal.md` | The designer's statements on the survey (1 to 92) and the statements ported from the retired exact check file (§5, EC) |
 | `boundary_board_states_cost_model.md` | The cost model |
 | `boundary_board_states_f_p_survey_segment_chaining.md` | The chaining of segmented dependency units, the exit classes, the metric conditions, the open variable front and the composition of the specifications |
 | `boundary_board_states_f_p_survey_implementation.md` | The plan for the code, its choices (C-numbers) and what is built |

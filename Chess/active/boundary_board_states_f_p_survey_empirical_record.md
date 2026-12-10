@@ -130,7 +130,7 @@ The session's record (7 December 2026), made at the designer's direction (cost m
 
 **Settings and who chose them.** Window 8 (the designer), spacing 2, phase 2 on. All boundaries of materials up to 4 men. The way an entry is written, the numbering of board states and the folding are the session's choices in the code (variable fronts). Machine: the session's cloud machine, 2 cores, 7.8 GiB. Reference: the published win/draw/loss files and distance files for the same materials, compressed. The survey's files are not compressed.
 
-**Folding applied in the survey.** Without pawns the eight board symmetries; with pawns the left and right mirror once, on the name of the boundary; like men of one colour interchangeable. 24 of the 2,030 boundaries with pawns are their own mirror, and are not folded further inside.
+**Folding applied in the survey.** Without pawns the eight board symmetries; with pawns the left and right mirror once, on the name of the boundary; like men of one colour interchangeable. 24 of the 2,030 boundaries with pawns are their own mirror, and are not folded further inside. *Added later on 7 December 2026: they are now folded inside (§10). The figures of this section are from before.*
 
 **Coverage.** N = 134,832,723 board states. The survey answers whether a side forces a win. The reference answers win, draw or loss, and its distance files a distance, under the 50 move rule.
 
@@ -253,3 +253,35 @@ This build loads a boundary's file and unpacks it, as before, so the memory actu
 
 **Not measured.** The reference's time for the same answers; what is fetched where priors are held off the machine; anything beyond up to 4 men at window 8 and spacing 2. Coverage is not the same as the reference's (§7).
 
+---
+
+## 10. Answers held as differences, and the fold inside a mirrored boundary
+
+The session's record (7 December 2026), made at the designer's direction (survey goal statement 92). The answers are one bit per board state, whether the side surveyed forces a win. They are the generator's storage and not the priors. It holds only under the settings below.
+
+**Settings and who chose them.** Window 8 (the designer), spacing 2, phase 2 on, n move rule 50. All boundaries of up to 4 men. Blocks of 16,384 numbers, deflate, at most 2 differences in a chain, and the bases tried (one pawn a step further on; for en passant, the same boundary without it): the session's. Machine: the session's cloud machine, 2 cores, 7.8 GiB. 2,044 boundaries were built again from the start. The 16 other boundaries without pawns, whose construction the change does not touch, were repacked from the earlier run.
+
+**Correctness.**
+- 187,791,239 board states against the reference's win, draw and loss: 0 false and 0 missed wins.
+- Against the earlier run's answers: 263,865,768 numbers compared, 0 differences.
+- 6,108 answers read one at a time, from their blocks only, equal the earlier ones.
+- 108 games started in the folded boundaries and those that lead into them all ended in mate.
+
+**Bytes of the answers.** The same blocks and packing in every column but the first.
+
+| Boundaries | Not packed | Each on its own | 1 difference in a chain | 2 (built) | Any number |
+|---|---|---|---|---|---|
+| With pawns, 2,016 | 20,631,552 | 4,524,096 | 3,501,973 | 3,143,908 | 2,749,501 |
+| En passant, 14 | 14,336 | 1,604 | 1,604 | 1,604 | 1,604 |
+| Without pawns, 30 | 12,329,856 | 2,301,265 | 2,301,265 | 2,301,265 | 2,301,265 |
+| All, 2,060 | 32,975,744 | 6,826,965 | 5,804,842 | 5,446,777 | 5,052,370 |
+| Blocks read for one answer: mean over boundaries, and most | | 1.00, 1 | 1.37, 2 | 1.73, 3 | 3.49, 11 |
+
+- Most of the reduction from the unpacked size is the packing. Holding differences takes a further 20% off the packed size over all boundaries, and 30% over those with pawns.
+- No en passant boundary was smaller as a difference.
+- Unpacking one block took 6.1 µs on average, in memory. Fetching it was not timed.
+- For the materials with pawns the reference's win, draw and loss files are 963,504 bytes, and say more than these answers do.
+
+**The fold.** The 24 boundaries that are their own mirror now take half the numbers. The priors are the same in number (1,664,347). 2,057 priors files are identical to the earlier run's. In the other 3, whose exits lead into a folded boundary, keys and distances are the same and the child pointers are numbered anew, since the exit list names fewer board states. Exit lists: 476,940,920 bytes, against 477,108,510.
+
+**Not measured.** The same differences for priors; other bases or operations; other packings and block sizes in a build; the time of an answer where blocks are fetched; anything beyond up to 4 men.
