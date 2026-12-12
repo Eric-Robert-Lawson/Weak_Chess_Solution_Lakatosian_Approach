@@ -1,0 +1,506 @@
+diff --git a/goals/flood/flood.cpp b/goals/flood/flood.cpp
+new file mode 100644
+index 0000000..9ee2ec3
+--- /dev/null
++++ b/goals/flood/flood.cpp
+@@ -0,0 +1,434 @@
++// The survey as the designer specified it (12 December 2026), for pawnless boundaries (no pawns, no castling).
++// It replaces the old survey's priors: nothing here is a thinned key with a child and a distance, a window, a spacing,
++// phase 2, or a search between priors.
++//
++//   ISB            the two kings and the pieces of each side. Where the men stand is not part of it.
++//   board states   every placement with a side to move that is legal (the side not to move is not in check).
++//   generator      from the ISB's properties alone, every legal move of every board state is inside the ISB, or an
++//                  EXIT (a capture, to the ISB of the pieces left), or there is no move (mate or stalemate).
++//                  Nothing but the priors of the child ISBs is read. No tablebase is read.
++//   survey         back to front from the exits, level by level:
++//                    level 0    mate: the side to move has lost
++//                    win  t     a move inside the ISB to a loss at t-1, or (t = 1) a capture to a board state that is
++//                               lost for the side that then moves
++//                    loss t     every move reaches a win for the other side, the longest being t-1; a capture counts 0
++//                  What is never reached is unresolved, and unresolved is a draw.
++//   priors         the resolved board states only: WDL is the kind, DTZ the level.
++//
++// PLACEHOLDERS, to be replaced, not specified:
++//   - the numbering is the old survey's (../survey/naming.h), not Syzygy's index;
++//   - the generator goes through every board state and move (as the old exits_gen did) and is not yet a procedure that
++//     produces the exits from the ISB's properties by working back from destinations;
++//   - a level is found by a pass over the unresolved board states, which gives the same levels as working back from
++//     the newly resolved ones; the working storage is not lean.
++// Known difference from Syzygy's DTZ (tools/flood_compare.py reports it): on a loss whose every line ends in the
++// winner's capture, Syzygy's value is one less than the level here; a mated board state is 1 there and level 0 here.
++//
++//   g++ -O2 -std=c++17 goals/flood/flood.cpp -o flood
++//   ./flood krvkr OUTDIR     writes, for the ISB and every ISB below it, OUTDIR/priors/<name>.bin (resolved board
++//                            states: number u32, kind u8, level u16), OUTDIR/dense_<name>.bin (kind by number) and
++//                            OUTDIR/states_<name>.bin (12 bytes a board state, for tools/flood_compare.py)
++#include <algorithm>
++#include <array>
++#include <chrono>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <fstream>
++#include <map>
++#include <memory>
++#include <string>
++#include <vector>
++#include <sys/stat.h>
++
++#include "../survey/naming.h"
++using priors::Spec;
++using priors::Numbers;
++
++namespace {
++
++enum Kind : uint8_t { NONE = 0, K, Q, R, B, N };
++const char KINDCH[] = ".kqrbn";
++
++struct Board {
++    uint8_t pc[64];   // kind
++    uint8_t col[64];  // 0 white, 1 black
++    int     ksq[2];
++};
++
++const int KDIR[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
++const int NDIR[8][2] = {{1, 2}, {2, 1}, {-1, 2}, {-2, 1}, {1, -2}, {2, -1}, {-1, -2}, {-2, -1}};
++
++inline bool on(int f, int r) { return f >= 0 && f < 8 && r >= 0 && r < 8; }
++
++bool attacked(const Board& b, int sq, int by) {
++    const int f = sq & 7, r = sq >> 3;
++    for (auto& d : KDIR)
++    {
++        int ff = f + d[0], rr = r + d[1];
++        if (on(ff, rr))
++        {
++            int s = rr * 8 + ff;
++            if (b.pc[s] == K && b.col[s] == by)
++                return true;
++        }
++    }
++    for (auto& d : NDIR)
++    {
++        int ff = f + d[0], rr = r + d[1];
++        if (on(ff, rr))
++        {
++            int s = rr * 8 + ff;
++            if (b.pc[s] == N && b.col[s] == by)
++                return true;
++        }
++    }
++    for (int i = 0; i < 8; ++i)
++    {
++        const bool diag = i >= 4;
++        int        ff = f + KDIR[i][0], rr = r + KDIR[i][1];
++        while (on(ff, rr))
++        {
++            int s = rr * 8 + ff;
++            if (b.pc[s])
++            {
++                if (b.col[s] == by && (b.pc[s] == Q || (diag ? b.pc[s] == B : b.pc[s] == R)))
++                    return true;
++                break;
++            }
++            ff += KDIR[i][0];
++            rr += KDIR[i][1];
++        }
++    }
++    return false;
++}
++
++struct Move {
++    int8_t  from, to;
++    uint8_t captured;  // kind or 0
++};
++
++// legal moves of the side `side` (0 white, 1 black)
++int legal_moves(Board& b, int side, Move* out) {
++    int n = 0;
++    for (int from = 0; from < 64; ++from)
++    {
++        if (!b.pc[from] || b.col[from] != side)
++            continue;
++        const int kind = b.pc[from], f = from & 7, r = from >> 3;
++        auto add = [&](int to) {
++            if (b.pc[to] && b.col[to] == side)
++                return false;  // blocked by own piece
++            const uint8_t cap = b.pc[to];
++            // make
++            const uint8_t spc = b.pc[to], scol = b.col[to];
++            const int     sk  = b.ksq[side];
++            b.pc[to] = b.pc[from]; b.col[to] = side; b.pc[from] = 0;
++            if (kind == K) b.ksq[side] = to;
++            const bool ok = !attacked(b, b.ksq[side], 1 - side);
++            // unmake
++            b.pc[from] = b.pc[to]; b.pc[to] = spc; b.col[to] = scol; b.ksq[side] = sk;
++            if (ok)
++                out[n++] = Move{int8_t(from), int8_t(to), cap};
++            return cap == 0;  // sliders go on only through empty squares
++        };
++        if (kind == K || kind == N)
++        {
++            auto& D = kind == K ? KDIR : NDIR;
++            for (auto& d : D)
++            {
++                int ff = f + d[0], rr = r + d[1];
++                if (on(ff, rr))
++                    add(rr * 8 + ff);
++            }
++        }
++        else
++        {
++            const int lo = kind == B ? 4 : 0, hi = kind == R ? 4 : 8;
++            for (int i = lo; i < hi; ++i)
++            {
++                int ff = f + KDIR[i][0], rr = r + KDIR[i][1];
++                while (on(ff, rr))
++                {
++                    if (!add(rr * 8 + ff))
++                        break;
++                    ff += KDIR[i][0];
++                    rr += KDIR[i][1];
++                }
++            }
++        }
++    }
++    return n;
++}
++
++int kind_of(char c) { return c == 'q' ? Q : c == 'r' ? R : c == 'b' ? B : N; }
++
++// An ISB is named canonically: White holds the larger set. The other orientation is the same boundary with the colours
++// exchanged and the board turned over (squares ^ 56).
++bool needs_swap(const std::string& w, const std::string& b) {
++    if (w.size() != b.size())
++        return w.size() < b.size();
++    return w < b;
++}
++
++struct Prior {
++    Spec                  spec;
++    std::unique_ptr<Numbers> num;
++    std::vector<uint8_t>  kind;  // 0 unresolved (a draw), 1 win, 2 loss, for the side to move
++    std::vector<uint16_t> lvl;
++};
++
++std::map<std::string, std::unique_ptr<Prior>> done;
++std::string outdir;
++
++void mkdirs() {
++    mkdir(outdir.c_str(), 0755);
++    mkdir((outdir + "/priors").c_str(), 0755);
++}
++
++// board of a number in its ISB; false if not a legal board state of that ISB
++bool board_of(const Prior& P, int n, Board& b, int& side, int* sqs) {
++    int sq[8];
++    P.num->unfold(n, sq, side);
++    const int men = P.num->free_men();
++    uint64_t  seen = 0;
++    for (int i = 0; i < men; ++i)
++    {
++        if (seen >> sq[i] & 1)
++            return false;
++        seen |= 1ULL << sq[i];
++    }
++    if (!Numbers::apart(sq[0], sq[1]))
++        return false;
++    if (P.num->number_of(sq, side) != n)
++        return false;  // another number stands for this one (symmetry, identical pieces)
++    std::memset(&b, 0, sizeof b);
++    b.pc[sq[0]] = K; b.col[sq[0]] = 0; b.ksq[0] = sq[0];
++    b.pc[sq[1]] = K; b.col[sq[1]] = 1; b.ksq[1] = sq[1];
++    int i = 2;
++    for (char c : P.spec.w) { b.pc[sq[i]] = kind_of(c); b.col[sq[i]] = 0; ++i; }
++    for (char c : P.spec.b) { b.pc[sq[i]] = kind_of(c); b.col[sq[i]] = 1; ++i; }
++    // legal: the side not to move is not in check
++    if (attacked(b, b.ksq[1 - side], side))
++        return false;
++    for (int j = 0; j < men; ++j)
++        sqs[j] = sq[j];
++    return true;
++}
++
++Prior& survey(const std::string& w, const std::string& bl);
++
++// The value, for the side that has moved, of the board after the capture m: +1 the child's side to move wins,
++// 0 draw, -1 it loses. sqs holds the squares in the order of the name (kings, White's men, Black's men).
++int exit_value(const Spec& spec, int men, const int* sqs, int side, const Move& m) {
++    int  sq[8], k = 0, idxCaptured = -1;
++    for (int i = 0; i < men; ++i)
++        if (i >= 2 && sqs[i] == m.to)
++            idxCaptured = i;
++    std::string nw = spec.w, nb = spec.b;
++    for (int i = 0; i < men; ++i)
++    {
++        if (i == idxCaptured)
++            continue;
++        sq[k++] = sqs[i] == m.from ? m.to : sqs[i];
++    }
++    // the captured man leaves its side's string: White's men are indices 2..1+|w|
++    const int wcount = int(spec.w.size());
++    if (idxCaptured < 2 + wcount) nw.erase(idxCaptured - 2, 1);
++    else nb.erase(idxCaptured - 2 - wcount, 1);
++    int stm = 1 - side;
++    if (needs_swap(nw, nb))
++    {
++        std::swap(nw, nb);
++        // kings exchange, then the men: White's of the child are Black's of this, in order
++        int t[8];
++        t[0] = sq[1] ^ 56; t[1] = sq[0] ^ 56;
++        const int wc = int(nb.size());       // after the swap nb holds the old White men
++        const int oldW = wc;
++        for (int i = 0; i < int(nw.size()); ++i) t[2 + i] = sq[2 + oldW + i] ^ 56;     // old Black men now White's
++        for (int i = 0; i < oldW; ++i) t[2 + nw.size() + i] = sq[2 + i] ^ 56;           // old White men now Black's
++        for (int i = 0; i < k; ++i) sq[i] = t[i];
++        stm = 1 - stm;
++    }
++    Prior& C = survey(nw, nb);
++    const int n = C.num->number_of(sq, stm);
++    return C.kind[n] == 0 ? 0 : (C.kind[n] == 1 ? 1 : -1);
++}
++
++Prior& survey(const std::string& w, const std::string& bl) {
++    Spec spec;
++    spec.w = w; spec.b = bl;
++    const std::string name = spec.name();
++    auto it = done.find(name);
++    if (it != done.end())
++        return *it->second;
++    const auto t0 = std::chrono::steady_clock::now();
++    std::unique_ptr<Prior> P(new Prior());
++    P->spec = spec;
++    P->num.reset(new Numbers(spec));
++    const int size = P->num->size();
++    P->kind.assign(size, 0);
++    P->lvl.assign(size, 0);
++
++    // ---- the generator: every board state, every move, classed inside / exit / none ------------------------------
++    std::vector<int32_t> valid;
++    std::vector<uint32_t> start;          // CSR of in-ISB successors
++    std::vector<int32_t>  succ;
++    std::vector<uint8_t>  flag;           // bit0: a winning exit, bit1: a drawing exit, bit2: a losing exit, bit3: has moves, bit4: in check
++    std::vector<int32_t>  pos(size, -1);  // number -> index in valid
++    uint64_t exits = 0, moves = 0, capStates = 0;
++    {
++        Board b; int side; int sqs[8]; Move ml[256];
++        for (int n = 0; n < size; ++n)
++        {
++            if (!board_of(*P, n, b, side, sqs))
++                continue;
++            pos[n] = int(valid.size());
++            valid.push_back(n);
++        }
++        start.assign(valid.size() + 1, 0);
++        flag.assign(valid.size(), 0);
++        for (size_t v = 0; v < valid.size(); ++v)
++        {
++            board_of(*P, valid[v], b, side, sqs);
++            const int cnt = legal_moves(b, side, ml);
++            moves += cnt;
++            uint8_t f = cnt ? 8 : 0;
++            if (attacked(b, b.ksq[side], 1 - side)) f |= 16;
++            bool anyCap = false;
++            for (int k = 0; k < cnt; ++k)
++            {
++                const Move& m = ml[k];
++                if (m.captured)
++                {
++                    ++exits; anyCap = true;
++                    const int ev = exit_value(P->spec, P->num->free_men(), sqs, side, m);
++                    f |= ev < 0 ? 1 : ev == 0 ? 2 : 4;
++                }
++                else
++                {
++                    int sq3[8];
++                    const int men = P->num->free_men();
++                    for (int i = 0; i < men; ++i)
++                        sq3[i] = sqs[i] == m.from ? m.to : sqs[i];
++                    succ.push_back(P->num->number_of(sq3, 1 - side));
++                }
++            }
++            if (anyCap) ++capStates;
++            flag[v] = f;
++            start[v + 1] = uint32_t(succ.size());
++        }
++    }
++
++    // ---- the survey: back to front from the exits, level by level ----------------------------------------------
++    std::vector<int32_t> open;  // indices of unresolved board states
++    uint64_t wins = 0, losses = 0;
++    int      maxLevel = 0;
++    for (size_t v = 0; v < valid.size(); ++v)
++    {
++        if (!(flag[v] & 8))
++        {
++            if (flag[v] & 16) { P->kind[valid[v]] = 2; P->lvl[valid[v]] = 0; ++losses; }  // mated
++            // stalemate: unresolved, a draw
++        }
++        else
++            open.push_back(int(v));
++    }
++    for (int t = 1; !open.empty(); ++t)
++    {
++        std::vector<int32_t> newWin, newLoss, keep;
++        std::vector<uint16_t> lossLvl;
++        for (int v : open)
++        {
++            const uint8_t f = flag[v];
++            bool win = false;
++            if (t == 1 && (f & 1)) win = true;
++            if (!win)
++                for (uint32_t k = start[v]; k < start[v + 1]; ++k)
++                {
++                    const int s = succ[k];
++                    if (P->kind[s] == 2 && P->lvl[s] == t - 1) { win = true; break; }
++                }
++            if (win) { newWin.push_back(v); continue; }
++            // a loss: nothing wins or draws by an exit, and every move in the ISB reaches a win for the other side
++            if (!(f & 1) && !(f & 2))
++            {
++                bool all = true; int mx = 0;
++                if (f & 4) mx = 0;  // a losing capture counts 0
++                for (uint32_t k = start[v]; k < start[v + 1] && all; ++k)
++                {
++                    const int s = succ[k];
++                    if (P->kind[s] != 1) all = false;
++                    else mx = std::max<int>(mx, P->lvl[s]);
++                }
++                if (all) { newLoss.push_back(v); lossLvl.push_back(uint16_t(1 + mx)); continue; }
++            }
++            keep.push_back(v);
++        }
++        if (newWin.empty() && newLoss.empty())
++            break;
++        for (int v : newWin) { P->kind[valid[v]] = 1; P->lvl[valid[v]] = uint16_t(t); ++wins; }
++        for (size_t i = 0; i < newLoss.size(); ++i)
++        {
++            P->kind[valid[newLoss[i]]] = 2; P->lvl[valid[newLoss[i]]] = lossLvl[i]; ++losses;
++            maxLevel = std::max<int>(maxLevel, lossLvl[i]);
++        }
++        maxLevel = std::max(maxLevel, t);
++        open.swap(keep);
++    }
++
++    // ---- write the priors (resolved board states only) and the states for the comparison ------------------------
++    {
++        std::ofstream o(outdir + "/priors/" + priors::file_of(name) + ".bin", std::ios::binary);
++        uint64_t count = wins + losses;
++        o.write(reinterpret_cast<char*>(&count), 8);
++        for (int n = 0; n < size; ++n)
++            if (P->kind[n])
++            {
++                uint32_t nn = n; uint8_t k = P->kind[n]; uint16_t l = P->lvl[n];
++                o.write(reinterpret_cast<char*>(&nn), 4); o.write(reinterpret_cast<char*>(&k), 1); o.write(reinterpret_cast<char*>(&l), 2);
++            }
++        std::ofstream s(outdir + "/states_" + priors::file_of(name) + ".bin", std::ios::binary);
++        Board b; int side; int sqs[8];
++        for (size_t v = 0; v < valid.size(); ++v)
++        {
++            board_of(*P, valid[v], b, side, sqs);
++            uint8_t rec[12] = {0};
++            for (int i = 0; i < P->num->free_men() && i < 6; ++i) rec[i] = uint8_t(sqs[i]);
++            rec[6] = uint8_t(side); rec[7] = P->kind[valid[v]]; rec[8] = P->lvl[valid[v]] & 255; rec[9] = P->lvl[valid[v]] >> 8;
++            rec[10] = flag[v]; rec[11] = 0;
++            s.write(reinterpret_cast<char*>(rec), 12);
++        }
++        // the dense array in the numbering's order: 0 unresolved/draw or not a board state, 1 win, 2 loss
++        std::ofstream d(outdir + "/dense_" + priors::file_of(name) + ".bin", std::ios::binary);
++        std::vector<uint8_t> dv(size, 3);  // 3: not a board state
++        for (size_t v = 0; v < valid.size(); ++v) dv[valid[v]] = P->kind[valid[v]];
++        d.write(reinterpret_cast<char*>(dv.data()), size);
++    }
++    const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
++    uint64_t drawn = valid.size() - wins - losses;
++    uint64_t capWin = 0, capAny = 0;
++    for (size_t v = 0; v < valid.size(); ++v) { if (flag[v] & 1) ++capWin; }
++    capAny = capStates;
++    std::printf("{\"isb\":\"%s\",\"numbers\":%d,\"board_states\":%zu,\"moves\":%llu,\"exit_moves\":%llu,\"states_with_a_capture\":%llu,"
++                "\"states_with_a_winning_capture\":%llu,\"wins\":%llu,\"losses\":%llu,\"unresolved_draws\":%llu,\"max_level\":%d,\"seconds\":%.1f}\n",
++                name.c_str(), size, valid.size(), (unsigned long long)moves, (unsigned long long)exits, (unsigned long long)capAny,
++                (unsigned long long)capWin, (unsigned long long)wins, (unsigned long long)losses, (unsigned long long)drawn, maxLevel, sec);
++    std::fflush(stdout);
++    Prior& ref = *P;
++    done[name] = std::move(P);
++    return ref;
++}
++
++}  // namespace
++
++int main(int argc, char** argv) {
++    if (argc < 3) { std::fprintf(stderr, "usage: flood NAME OUTDIR\n"); return 1; }
++    outdir = argv[2];
++    mkdirs();
++    Spec s = Spec::parse(argv[1]);
++    if (needs_swap(s.w, s.b)) { std::fprintf(stderr, "name it with the larger side first\n"); return 1; }
++    survey(s.w, s.b);
++    return 0;
++}
+diff --git a/tools/flood_compare.py b/tools/flood_compare.py
+new file mode 100644
+index 0000000..57f9b20
+--- /dev/null
++++ b/tools/flood_compare.py
+@@ -0,0 +1,60 @@
++# Compares the flood's board states (goals/flood/flood.cpp) with Syzygy, one by one. python-chess reads the Syzygy files;
++# nothing else is shared with the flood.
++#   python3 tools/flood_compare.py krvkr RUNDIR SYZYGYDIR
++# Prints WDL mismatches (none expected), DTZ equal / different, and examples.
++import sys, struct, collections, multiprocessing as mp
++import chess, chess.syzygy
++name, run, syz = sys.argv[1], sys.argv[2], sys.argv[3]
++w, b = name[1:name.index('v')], name[name.index('v')+2:]
++SYM = {'q': chess.QUEEN, 'r': chess.ROOK, 'b': chess.BISHOP, 'n': chess.KNIGHT}
++recs = open(f"{run}/states_{name}.bin", "rb").read()
++N = len(recs) // 12
++def board(rec):
++    sq = rec[:6]; side = rec[6]
++    bd = chess.Board(None); bd.clear()
++    bd.set_piece_at(sq[0], chess.Piece(chess.KING, chess.WHITE))
++    bd.set_piece_at(sq[1], chess.Piece(chess.KING, chess.BLACK))
++    i = 2
++    for c in w: bd.set_piece_at(sq[i], chess.Piece(SYM[c], chess.WHITE)); i += 1
++    for c in b: bd.set_piece_at(sq[i], chess.Piece(SYM[c], chess.BLACK)); i += 1
++    bd.turn = chess.WHITE if side == 0 else chess.BLACK
++    return bd
++def work(rng):
++    lo, hi = rng
++    tb = chess.syzygy.open_tablebase(syz)
++    out = collections.Counter(); bad = []
++    for i in range(lo, hi):
++        rec = recs[i*12:(i+1)*12]
++        kind = rec[7]; lvl = rec[8] | (rec[9] << 8); flags = rec[10]
++        bd = board(rec)
++        s = tb.probe_wdl(bd)
++        mine = 0 if kind == 0 else (1 if kind == 1 else -1)
++        sw = (s > 0) - (s < 0)
++        out['states'] += 1
++        out[('syz', s)] += 1
++        if sw != mine:
++            out['wdl_mismatch'] += 1
++            if len(bad) < 5: bad.append((bd.fen(), kind, lvl, s))
++            continue
++        if abs(s) == 1: out['cursed_or_blessed'] += 1
++        d = tb.probe_dtz(bd)
++        out['dtz_probed'] += 1
++        if mine == 0:
++            if d != 0: out['dtz_nonzero_on_draw'] += 1
++            continue
++        want = lvl if mine == 1 else -lvl
++        if d == want: out['dtz_equal'] += 1
++        else:
++            out['dtz_diff'] += 1
++            out[('dtzdiff', d - want)] += 1
++            if len(bad) < 10: bad.append(('DTZ', bd.fen(), kind, lvl, d))
++    return out, bad
++if __name__ == '__main__':
++    step = 20000
++    chunks = [(i, min(i+step, N)) for i in range(0, N, step)]
++    tot = collections.Counter(); bads = []
++    with mp.Pool(2) as p:
++        for o, bad in p.imap_unordered(work, chunks):
++            tot.update(o); bads += bad
++    for k in sorted(tot, key=lambda x: str(x)): print(k, tot[k])
++    print("examples:", bads[:10])
