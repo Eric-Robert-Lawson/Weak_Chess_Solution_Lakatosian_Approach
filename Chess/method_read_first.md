@@ -40,3 +40,6 @@ The numbered points are the designer's statements of 8 December 2026, in his wor
 - If you do not understand, say so and ask him.
 - Do not word a possibility he raises as a claim that it will work.
 - If something outside the composition supplies information, such as a solver, say so and count it. (The session's own, approved.)
+- Do not add a requirement the designer has not stated. A check, test, certification or condition that standard science would expect is not part of this method unless one of his statements says so. Before writing "must", "needs" or "required" into a program document, point to the statement. If there is none, leave it out and say so in chat. (The session's own, approved.)
+- Cost any proposed check at the program's scale before it goes anywhere. A requirement the program cannot afford is not a requirement. A certification already made carries forward to the composition built on it. (The session's own, approved.)
+- Example (13 Dec 2026): a per-ISB completeness check was written into the documents as a requirement. At about 10^21 ISBs it needs about 7.7 ZB at one byte each, and the 522 events had already been certified exhaustively. (The session's own, approved.)

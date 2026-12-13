@@ -68,14 +68,14 @@ Modules B to H: slots 1 to 5 not yet written.
 
 ---
 
-## 5. Open
+## 5. To write, and what is not open
 
-1. **The logic of each module,** slots 1 to 5 of section 4, for A (beyond the pawnless case) and for B to H. This is the next front of [navigation §5, item 1].
-2. **How the table is applied** where one move carries several events: the composed fitting first, the largest composition before the smaller ones, without duplicate events (statements 22 and 23). The table needs no further rows.
-3. **The completeness reference** on ISBs with pawns [navigation §4].
+1. **To write: the logic of each module,** slots 1 to 5 of section 4, for A (beyond the pawnless case) and for B to H. This is the next front of [navigation §5, item 1], and it can be worked out from the table.
+
+**Not open:** how the table is applied where one move carries several events (the composed fitting first, the largest composition before the smaller ones, without duplicate events: statements 22 and 23), and the completeness of the exits (statement 24). The table needs no further rows.
 
 ---
 
 ## 6. Provenance
 
-Written on 13 December 2026 by the session, at the designer's direction, from his statements at 15:21 and 15:48 (20 and 23), the generator file's statements 15 to 19, and [identity §3, §4]. Section 3 is the session's arrangement of what those files hold, with no event or rule added. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 13 December 2026 by the session, at the designer's direction, from his statements at 15:21, 15:48 and 16:05 (20, 23 and 24), the generator file's statements 15 to 19, and [identity §3, §4]. Section 3 is the session's arrangement of what those files hold, with no event or rule added. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.

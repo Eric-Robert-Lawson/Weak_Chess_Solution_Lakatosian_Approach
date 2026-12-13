@@ -33,6 +33,10 @@
 21. **The 522 events compact the landscape, and the generating set is to be preserved** (in the navigation exits file)
 22. **The table is complete; composed fitting comes first when it is applied** (in the navigation exits file)
 23. **The priority order is the size of the composition, and only joint compatible events compose** (in the navigation exits file)
+24. **The completeness reference is redundant, and what is open is small** (in the navigation exits file)
+25. **The exit classes are keyed by composition, and the duplicate landings are information** (in the navigation exits file)
+26. **The piece conditions are part of the fitting, and the fitting works on every ISB** (in the navigation exits file)
+27. **The approach has reached closure in logic, as viable.** (13 December, 16:40 and 16:43) The combinatorial problem is defined in agnostic form for any given ISB, as deployable logic: given a finite set of event classes, it fits the defined ISB and enumerates each individual example that can emerge from a class, so that back to front flooding can be applied as an operation. This is the closure of the approach's logic. It is not the closure of the code or of the approach used to generate the exits; it is that the approach has reached closure as being viable. The cost model is not Syzygy's: the off-host storage, the generator logic and the ledger, as detailed in the operating loop file, change the local storage limitation that Syzygy has.
 
 ---
 
@@ -44,7 +48,7 @@
 
 **The terminal exit is a modular choice, and its cost model balance is here.** For now the terminal exit is checkmate alone (statement 10). The choice region found this way is an underestimate, and adding draw conditions as terminal exits only extends it, so adding them is a cost model composition (statement 13). A discovered region can be extended with the draw logic, and where that completes a closure, a downstream dependency is removed (statement 14). The general generator stays cheap by this choice, and the cost of draw logic falls on the regions found. The definition of the choice is in the terminal exits file, and a document for the draw conditions can be formed beside it. The navigation exits file applies whichever terminal choice is made.
 
-**The soundness condition.** "Unresolved is a draw" is sound only if no exit is missed. A missed exit can turn a loss into a draw [loop, 3a item 1], so a generator needs a completeness check before it is trusted. Each front's file lists the references it can be checked against.
+**The soundness condition.** "Unresolved is a draw" is sound only if no exit is missed [loop, 3a item 1]. The exits are complete when the table is applied as stated, since the 522 events were checked exhaustively against the rule set of chess and that certification carries forward to the modular composition (statement 24).
 
 ---
 
@@ -54,16 +58,14 @@ The generator of `goals/flood/flood.cpp` is a placeholder. It goes through every
 
 ---
 
-## 4. Open
+## 4. To write, and what is open
 
-1. **The two fronts.** The fitting of the events to an ISB (the navigation exits file) and the classes of mating nets (the terminal exits file).
-2. **The reference for completeness** on ISBs with pawns (the navigation exits file, section 4).
-3. **The representation of an ISB's identity** the generator takes and gives, an open front of [identity §5].
-4. **Efficiency.** Any better method can replace the logic (statement 1).
-5. **What is saved about an ISB and carried forward** is a cost model variable (statement 8).
+1. **To write: the two fronts.** The logic of each navigation event (the navigation event logic file). The classes of mating nets (the terminal exits file), when the designer works on it.
+2. **Open: the representation of an ISB's identity** the generator takes and gives, for storage, to discover the optimal answer [identity §5].
+3. **Open on purpose: what is saved about an ISB and carried forward** (statement 8).
 
 ---
 
 ## 5. Provenance
 
-Written on 12 December 2026 by the session, at the designer's direction, from his statements of that day (17:33 to 18:03), and extended on 13 December from his statements at 13:59, 14:16, 14:21, 14:25, 14:43, 14:45, 15:04, 15:13, 15:21, 15:30, 15:33, 15:42 and 15:48, and from the identity, landscape, chaining and catalog files and the operating loop file as cited. On 13 December the set of events and the statements of each front were moved to the two child files, with their text and numbers unchanged. Section 2 is the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 12 December 2026 by the session, at the designer's direction, from his statements of that day (17:33 to 18:03), and extended on 13 December from his statements at 13:59, 14:16, 14:21, 14:25, 14:43, 14:45, 15:04, 15:13, 15:21, 15:30, 15:33, 15:42, 15:48, 16:05, 16:30, 16:36, 16:38, 16:40 and 16:43, and from the identity, landscape, chaining and catalog files and the operating loop file as cited. On 13 December the set of events and the statements of each front were moved to the two child files, with their text and numbers unchanged. Section 2 is the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
