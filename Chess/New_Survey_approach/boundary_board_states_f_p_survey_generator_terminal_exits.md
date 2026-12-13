@@ -22,6 +22,7 @@ Statement numbers are those of the generator file, and "this document" in statem
 31. **The pawnless first, then the differential.** (17:29) The terminal exits are considered for the pawnless ISB first, and then how the existing irreversibility conditions impact the composition for pawnless or metricless positions. A differential analysis is viable between ISBs with those metric conditions and ones without. Where a pawn exists, its occupancy can contribute uniquely to a mate, a new composition from the pawnless basis. The differential and the scoped variance perturbation analysis simplify the calculation for more complex ISBs: they generalize the symmetry approach to non-symmetric causal mappings and isolate the critical points of irreversibility, so that the mapping does less work than deriving from zero knowledge. The ordering is the reverse of the navigation exits: a, b, c, then ab, ac, bc, then abc, from reduced to full complexity, so that the gap in the degree of asymmetry is scoped by the differential.
 32. **The class of the king's move pool emerges from the sum of the factors.** (17:35 and 17:38) The class is not the count of free squares of the clear board. It emerges from the board placement, the static metric properties the ISB defines, the variable pieces of the side whose king is under threat (which can occupy squares of the pool, as when the king is surrounded by its own pieces), and the variable pieces of the opponent, whose coverage puts the king into the net and removes squares, by coverage and by occupancy as well. The classes are covered over all the combinations of these that are literally possible. Whether a symmetry fold makes a composition compatible depends on the static metric definition and on the chosen definition of the occupancy of the pool. The bishop and castling right metric considerations are also real concerns.
 33. **Coverage along the line of check is what the back to front survey does.** (17:40) The detail of coverage with the king lifted off its square is what the back to front survey operation does. A position that the back to front does not reach from the initial position and does not find viable is not a viable reachable position by the rule set of chess alone, and not only by optimality.
+34. **The next step is the systematic approach that ensures full coverage.** (17:52) The overall concept gives closure to define the combinatorial fitting of the terminal exits. What is not yet there is the systematic approach that ensures full coverage from a finite set, as the navigation exits have it with the 522 events. The designer will attempt it, and it is the next step.
 
 ---
 
@@ -41,7 +42,7 @@ Statement numbers are those of the generator file, and "this document" in statem
 
 **Where the variance comes from.** From the pieces that no irreversible condition binds: the knights and the queens, the bishops within their square colour, and the king and rooks once castling no longer applies [generator 15]. The pieces that the ISB fixes are the same in every board state of the class.
 
-**How the classes are reached.** The approach is laid out in statements 29 to 33: the placement of the king to be mated, the Chebyshev class that emerges from the sum of the factors, the pawnless case first, and the differential for the metric conditions. What is not yet written is the definition of the classes themselves, and the enumeration of the board states of each from an ISB's definition.
+**How the classes are reached.** The approach is laid out in statements 29 to 33: the placement of the king to be mated, the Chebyshev class that emerges from the sum of the factors, the pawnless case first, and the differential for the metric conditions. That concept closes the combinatorial fitting. What is not yet there is the finite set that ensures full coverage, as the 522 events do for the navigation exits (statement 34), and with it the definition of the classes themselves and the enumeration of the board states of each from an ISB's definition.
 
 ---
 
@@ -53,7 +54,7 @@ Statement numbers are those of the generator file, and "this document" in statem
 
 ## 5. To write, and what is open
 
-1. **To write: the classes of mating nets** reachable under an ISB's metric conditions, and the enumeration of the board states of each class, from statements 29 to 33 (section 3).
+1. **To write, the next step: the systematic approach that ensures full coverage of the mating nets from a finite set,** as the 522 events do for the navigation exits (statement 34). With it, the classes of mating nets reachable under an ISB's metric conditions, and the enumeration of the board states of each class, from statements 29 to 33 (section 3).
 2. **Open: the draw terminal exits,** as a composition of integrated specifications for a document of their own [generator 10, 13].
 3. **Open: the use of draw logic at closure,** to complete the closure of an exit as unreachable, and the cost of applying it to a discovered region against the downstream it removes (statement 14).
 
@@ -61,4 +62,4 @@ Statement numbers are those of the generator file, and "this document" in statem
 
 ## 6. Provenance
 
-Written on 13 December 2026 by the session, at the designer's direction, from the statements of the generator file that concern the terminal front (4, 6, 10, 13 and 14, moved here with their text unchanged, and 12, 15 and 16 by pointer), and from his statements at 17:29, 17:35, 17:38 and 17:40 (29 to 33), and from the chaining and catalog files and the operating loop file as cited. Section 2 and section 3 are the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 13 December 2026 by the session, at the designer's direction, from the statements of the generator file that concern the terminal front (4, 6, 10, 13 and 14, moved here with their text unchanged, and 12, 15 and 16 by pointer), and from his statements at 17:29, 17:35, 17:38, 17:40 and 17:52 (29 to 34), and from the chaining and catalog files and the operating loop file as cited. Section 2 and section 3 are the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
