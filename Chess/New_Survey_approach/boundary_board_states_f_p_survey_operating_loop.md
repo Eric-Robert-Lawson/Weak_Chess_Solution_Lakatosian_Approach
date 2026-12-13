@@ -119,7 +119,7 @@ Not shown: that the output fits Syzygy's index, piece order and compressor, and 
 
 ---
 
-## 3a. Open items (12 December 2026, with statements 33 and 34)
+## 3a. Open items (12 December 2026, with statements 33 to 36)
 
 **To resolve.**
 

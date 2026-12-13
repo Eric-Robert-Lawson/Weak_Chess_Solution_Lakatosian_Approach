@@ -17,6 +17,7 @@
 5. **The problem is properly scoped.** (17:45) It is a clearly defined generator logic problem, and the work proceeds from this basis, in its own document.
 6. **The draws that emerge from the survey remove the concern with dead positions and insufficient material.** (17:53) There is no concern for either, since a position from which no mate can be reached stays unresolved, and unresolved is a draw.
 7. **The metric conditions are understood.** (17:57) En passant exists only on the next ply. A castling right defines specific placements of the rook and king, and a move that breaks them is an irreversible exit. Pawn placement is an anchoring point of irreversibility that defines the combinatorial logic of how a pawn moves or captures. These are in the documents, and none of them is unresolved.
+8. **The value of an exit is not part of the generator's specification.** (18:01, 18:03) What an exit is worth comes from navigating and fetching between ISBs to resolve the dependencies, informed by WDL, for chaining and possibly the DTZ. That is a ledger and off-host matter. Information about an ISB that is worth saving and carrying forward is an open choice: it adds storage and saves time, a variable of the cost model [chaining 3, 26, 36]. It is a different matter from the specification of the agnostic exit generator.
 
 ---
 
@@ -55,9 +56,10 @@ The generator of `goals/flood/flood.cpp` is a placeholder. It goes through every
 2. **The reference for completeness** on ISBs with pawns (section 3).
 3. **The representation of an ISB's identity** the generator takes and gives, an open front of [identity §5].
 4. **Efficiency.** Any better method can replace the logic (statement 1).
+5. **What is saved about an ISB and carried forward** is a cost model variable (statement 8).
 
 ---
 
 ## 6. Provenance
 
-Written on 12 December 2026 by the session, at the designer's direction, from his statements of that day (17:33 to 17:57), and from the identity, landscape, chaining and catalog files and the operating loop file as cited. Section 2 and section 3 are the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 12 December 2026 by the session, at the designer's direction, from his statements of that day (17:33 to 18:03), and from the identity, landscape, chaining and catalog files and the operating loop file as cited. Section 2 and section 3 are the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
