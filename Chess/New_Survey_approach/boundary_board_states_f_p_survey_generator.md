@@ -1,65 +1,62 @@
 # F Goal: The Agnostic ISB Generator (Exits from an ISB's Irreversible Conditions)
 
-**Status.** Written on 12 December 2026, at the designer's direction, as a document that branches from `boundary_board_states_f_p_survey_operating_loop.md` (statement 34), which holds the loop in which the generator is the one real requirement (statement 11, open item 1 of its section 3a). It is the session's compilation from the designer's statements of that day, kept close to his words and offered for his correction. It adds no statement of the designer's beyond those in section 1, changes no other file, adds no primitive and does not touch the hard core (`boundary_board_states.md` §14 items 7 to 11). It belongs to the protective belt. Nothing described here has been built beyond what section 4 names.
+**Status.** Written on 12 December 2026 and extended on 13 December, at the designer's direction, as a document that branches from `boundary_board_states_f_p_survey_operating_loop.md` (statement 34), which holds the loop in which the generator is the one real requirement (statement 11, open item 1 of its section 3a). The two open fronts it defines are held in two child files: `boundary_board_states_f_p_survey_generator_navigation_exits.md` and `boundary_board_states_f_p_survey_generator_terminal_exits.md`. It is the session's compilation from the designer's statements, kept close to his words and offered for his correction. It adds no statement of the designer's beyond those in section 1, changes no other file, adds no primitive and does not touch the hard core (`boundary_board_states.md` §14 items 7 to 11). It belongs to the protective belt. Nothing described here has been built beyond what section 3 names.
 
 **Scope: one composition's generator, not the program.** The generator is the survey composition's, and Syzygy's is another [goals general 33, 35].
 
-**How to read it.** Square brackets give where a line comes from: `[chaining n]` and `[goals general n]` are statements of those files, `[identity §n]` is `boundary_board_states_f_p_survey_boundary_identity.md`, `[catalog §n]` is `boundary_board_state_primitive_catalog.md`, `[loop n]` is the operating loop file. "The session" is the AI session that compiled this file, and "the designer" is the owner of the program. Section 1 is the designer's. Section 2 is the session's reading. Section 3 is the check. Section 4 says what exists, and section 5 what is open.
+**How to read it.** Square brackets give where a line comes from: `[chaining n]` and `[goals general n]` are statements of those files, `[identity §n]` is `boundary_board_states_f_p_survey_boundary_identity.md`, `[loop n]` is the operating loop file. "The session" is the AI session that compiled this file, and "the designer" is the owner of the program. Section 1 is the designer's. Statements that belong to one front are in that front's file, with their numbers kept and a line here. Section 2 is the session's reading of the whole generator and the split. Section 3 says what exists, section 4 what is open.
 
 ---
 
-## 1. The designer's statements (12 December 2026)
+## 1. The designer's statements (12 and 13 December 2026)
 
 1. **The next step is the logic of the generator.** (17:33 and 17:38) What has to be derived is, for a given condition of an ISB, the first principles logic that produces its exits. The logic can always be adjusted if a more optimal method is derived, and the composition is unchanged [loop, step 3].
 2. **An ISB is defined by its irreversibility metrics.** (17:45) Pawn placement, castling and the other metric conditions define it, and these may also scope which other pieces must exist in it. A move that alters an irreversible condition is an exit in itself, and these conditions inform the navigation between ISBs.
-3. **The exits are a combinatorial count.** (17:45) The exits are a count of all possible irreversible moves, captures included, by the logic of the metric conditions [identity §3, §4].
-4. **The terminal exit.** (17:45) A condition that is terminal for the game and can be reached within the ISB without a move that makes an irreversible change, or that affects an irreversible condition denoted as a metric condition. It is a second combinatorial problem, of finding the terminal conditions that do not depend on such a change [chaining 11].
+3. **The exits are a combinatorial count.** (in the navigation exits file)
+4. **The terminal exit.** (in the terminal exits file)
 5. **The problem is properly scoped.** (17:45) It is a clearly defined generator logic problem, and the work proceeds from this basis, in its own document.
-6. **The draws that emerge from the survey remove the concern with dead positions and insufficient material.** (17:53) There is no concern for either, since a position from which no mate can be reached stays unresolved, and unresolved is a draw.
+6. **The draws that emerge from the survey remove the concern with dead positions and insufficient material.** (in the terminal exits file)
 7. **The metric conditions are understood.** (17:57) En passant exists only on the next ply. A castling right defines specific placements of the rook and king, and a move that breaks them is an irreversible exit. Pawn placement is an anchoring point of irreversibility that defines the combinatorial logic of how a pawn moves or captures. These are in the documents, and none of them is unresolved.
 8. **The value of an exit is not part of the generator's specification.** (18:01, 18:03) What an exit is worth comes from navigating and fetching between ISBs to resolve the dependencies, informed by WDL, for chaining and possibly the DTZ. That is a ledger and off-host matter. Information about an ISB that is worth saving and carrying forward is an open choice: it adds storage and saves time, a variable of the cost model [chaining 3, 26, 36]. It is a different matter from the specification of the agnostic exit generator.
+9. **The 522 events are the basis of the generator's logic.** (13 December, 13:59) The finite set of 522 navigation events, the exits of an ISB as a class from the full landscape analysis, is extremely important for the generator logic. It is defined in the navigation exits file, and the generator logic is composed from it agnostically.
+10. **The terminal exit is checkmate, by choice, and this document is about the choice region.** (in the terminal exits file)
+11. **Events combine into one event.** (in the navigation exits file)
+12. **What the logic is, given a specified ISB.** (13 December, 14:16) The terminal exits are the checkmates reachable within the ISB without meeting a navigation exit event. The navigation exits are a combinatorial fitting problem, calculated from the constraint of the defined ISB: link each event to the constraint, and enumerate the board states that arise in each class, given the finite set of events and what applies to the ISB. This is the generalized, agnostic and calculable space for the exit generator logic, and it is an open front, a well defined problem space for compositions of integrated specifications to generate the exits of any ISB. Adding the draw conditions would add to the terminal exits the generator produces, and the difference in cost model between the approaches and in scale would show. For now the work uses the reduction that one terminal condition gives. The cost of the navigation exits is always present and follows from the defined ISB.
+13. **Why the terminal exit is only checkmate: a deliberate cost model choice.** (in the terminal exits file)
+14. **Draw logic at closure removes a downstream dependency.** (in the terminal exits file)
+15. **Which pieces carry an irreversible condition.** (13 December, 14:43, queen added at 14:45) A knight and a queen are decoupled from any irreversible metric condition, so their placement is agnostic in any ISB. A king and the rooks are tied to the castling condition: while it applies, the king is in a defined position and one or both rooks are defined, as the state of the condition and the pieces that define the ISB say; once it no longer applies, their placement is agnostic. A bishop is defined by the colour of square it can reach, and otherwise it is placed agnostically within that constraint. The pawns carry the rest: every pawn move is irreversible, a diagonal move depends on the capture of a piece, there is promotion, the two-square step depends on rank and colour, and en passant applies only on the next ply. The 522 events define the whole combinatorial space of what separates the reach of a terminal exit from that of a navigation exit. The designer may have missed some navigational events that link to pieces.
+16. **What defines an ISB, and the two problem fronts.** (13 December, 14:43) A specified ISB is a full definition of the metric conditions that apply to it, where the absence of a metric condition mattering gives the variance of the reversible moves. The terminal exits are the classes of mating nets that can be reached given the ISB's irreversible metric conditions, with every board state that comes from each class enumerated, emerging from the variance of the pieces that are not bound by the irreversibility constraint. The navigation exits are a count of the full event class navigations that come out of the definition, which gives the full reach of the ISB by navigation exits. These are two distinct problem spaces, and they are complementary since both emerge from the same rules of irreversibility.
 
 ---
 
-## 2. The generator, as the session reads it
+## 2. The generator and its two fronts, as the session reads it
 
-**What it takes and gives.** It takes an ISB, which is the pieces of each side (the bishops as `l` and `d`), the pawn placement and the metric conditions. For each board state of the ISB it gives each legal move as one of three: a move that stays inside the ISB, an exit to another ISB, or a terminal exit. Nothing is stored [loop 7]. The generator is agnostic when one logic serves every ISB from its conditions alone [loop 3].
+**What it takes and gives.** It takes an ISB, which is the pieces of each side (the bishops as `l` and `d`), the pawn placement and the metric conditions. For each board state of the ISB it gives each legal move as one of three: a move that stays inside the ISB, an exit to another ISB, or a terminal exit. Nothing is stored [loop 7]. The generator is agnostic when one logic serves every ISB from its conditions alone [loop 3]. A move that changes none of (x, y, M) stays inside.
 
-**The exits to other ISBs** are the moves that carry a navigation event [identity §3]: a capture, a pawn move (a step, a capture, a promotion), the loss of a castling right, or the gain of en passant. A move can carry several events, and applying them to the name of the ISB gives the name of the destination [chaining 35; identity §3, note 9]. A move from an ISB with en passant always leaves it, since its ending has no code [identity §3, note 9]. What each event needs of the ISB is in [identity §3 and §4]. A move that changes none of (x,y,M) stays inside.
+**The two fronts** (statements 12 and 16). The navigation exits are the moves that carry one of the 522 events, and the front is the fitting of the events to an ISB's constraint; it is in the navigation exits file, which also defines the set of events. The terminal exits are the checkmates reachable inside the ISB, and the front is the classes of mating nets; it is in the terminal exits file. They are distinct problem spaces and complementary, since both come from the same rules of irreversibility.
 
-**The terminal exit is checkmate.** The side to move is in check with no legal move: a loss at level 0, the seed of the flood (`goals/flood/flood.cpp`). A side to move with no legal move and not in check has no loss to count, and the position is left unresolved, which is a draw.
+**The terminal exit is a modular choice, and its cost model balance is here.** For now the terminal exit is checkmate alone (statement 10). The choice region found this way is an underestimate, and adding draw conditions as terminal exits only extends it, so adding them is a cost model composition (statement 13). A discovered region can be extended with the draw logic, and where that completes a closure, a downstream dependency is removed (statement 14). The general generator stays cheap by this choice, and the cost of draw logic falls on the regions found. The definition of the choice is in the terminal exits file, and a document for the draw conditions can be formed beside it. The navigation exits file applies whichever terminal choice is made.
 
-**Dead positions and insufficient material need no handling** (statement 6). The flood resolves a position only through a route back to a mate, through the exits as well. A position that has none is never resolved, and that is a draw, whether it is dead, has too little material or is only drawn by optimal play. The survey does not tell these apart and does not have to. This relies on the exits being complete (section 3).
-
----
-
-## 3. The soundness condition and its checks
-
-**Completeness.** "Unresolved is a draw" is sound only if no exit is missed. A missed exit can turn a loss into a draw [loop, 3a item 1]. So a generator needs a completeness check before it is trusted.
-
-**What can be checked against.** The session's reading, for correction:
-- **Pawnless ISBs.** The flood of the repo (`goals/flood/flood.cpp`) goes through every board state and move, so it is a reference for a generator that works from the conditions. The first test is the same exits on KRvK and KRvKR.
-- **Events.** `check_boundary_events.py` plays random legal games and tests that the events of every legal move turn the boundary before into the boundary after. It checks the event side for pawns, castling and en passant.
-- **ISBs with pawns.** A reference for the exits of a whole ISB is not yet chosen. One possibility is a small ISB with pawns, run by brute force, as the flood does for pawnless ones.
+**The soundness condition.** "Unresolved is a draw" is sound only if no exit is missed. A missed exit can turn a loss into a draw [loop, 3a item 1], so a generator needs a completeness check before it is trusted. Each front's file lists the references it can be checked against.
 
 ---
 
-## 4. What exists
+## 3. What exists
 
 The generator of `goals/flood/flood.cpp` is a placeholder. It goes through every board state and every move for pawnless ISBs, and it does not produce exits from the conditions of the ISB. The events and their needs are written, with a check by random games [identity §3, §4]. No generator from the conditions of an ISB has been built.
 
 ---
 
-## 5. Open
+## 4. Open
 
-1. **The procedure.** The logic of each metric condition is specified [identity §3, §4; chaining 18, 19, 21; landscape §2 item 8]. What is open is the procedure that, from an ISB's conditions, produces its exits and their destinations without going through every board state and move. This is statement 1.
-2. **The reference for completeness** on ISBs with pawns (section 3).
+1. **The two fronts.** The fitting of the events to an ISB (the navigation exits file) and the classes of mating nets (the terminal exits file).
+2. **The reference for completeness** on ISBs with pawns (the navigation exits file, section 4).
 3. **The representation of an ISB's identity** the generator takes and gives, an open front of [identity §5].
 4. **Efficiency.** Any better method can replace the logic (statement 1).
 5. **What is saved about an ISB and carried forward** is a cost model variable (statement 8).
 
 ---
 
-## 6. Provenance
+## 5. Provenance
 
-Written on 12 December 2026 by the session, at the designer's direction, from his statements of that day (17:33 to 18:03), and from the identity, landscape, chaining and catalog files and the operating loop file as cited. Section 2 and section 3 are the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 12 December 2026 by the session, at the designer's direction, from his statements of that day (17:33 to 18:03), and extended on 13 December from his statements at 13:59, 14:16, 14:21, 14:25, 14:43 and 14:45, and from the identity, landscape, chaining and catalog files and the operating loop file as cited. On 13 December the set of events and the statements of each front were moved to the two child files, with their text and numbers unchanged. Section 2 is the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
