@@ -13,6 +13,7 @@
 Statement numbers continue those of the generator file.
 
 20. **Each event is a module, applied to an agnostic piece approach on a defined xvy and ISB.** (15:21) Since the 522 events are exhaustive, their effect for fitting can be defined for a given xvy (x and y are the piece combinations) and a properly defined ISB (the metric condition information, relative to the existing x and y piece sets). The event is applied to an agnostic piece approach working off the defined architecture of the xvy and the metric conditions that compose the ISB. Example: captures not involving pawns. For a pawnless x and y the captures are defined combinatorially by the removal of one of the pieces from each set, and every such removal is a possible navigation event, excluding the capture of a king. Where a pawn is involved, the capture of the pawn is on a defined board state, a capture with a pawn moves the pawn's position, and en passant can be involved. Each of those considerations points to another navigation exit module, and defining each in its modular class covers those nuances. The purpose of this document is to document these and to preserve the table that informs the rules for fitting combinatorially.
+28. **The Links column and the 522 events stand until a counterexample, and a change must account for its impact.** (13 December, 17:12) The understanding of the Links column is open for change in relation to a counterexample, as are the 522 events. The 522 events are derived from the rule set, which has been verified many times, and they hold under the same condition. The results of coverage are linked to the exhaustive coverage of the 522 events, so any change to either must account for its impact on that coverage.
 
 ---
 
@@ -28,14 +29,14 @@ The events are those of [navigation §2]. Rows follow its stages, and the counts
 
 | Module | Event | Count | Piece | Applies when (x, y, M) | Changes | Links |
 |---|---|---|---|---|---|---|
-| A | A piece is captured | 10 | queen, `l`, `d`, knight, rook, of each colour; never a king | a piece of that colour and kind is in the set | one fewer of that kind | B or D when a pawn captures; H when the captured rook is on its corner with the right held, when the capturing piece is a king holding a right, or a rook leaving its corner while its right is held |
-| B | A pawn is captured on its square | 96 | the pawn | that pawn on that square (pawn placement is in M) | the pawn leaves the placement | D when a pawn captures; E for en passant |
+| A | A piece is captured | 10 | queen, `l`, `d`, knight, rook, of each colour; never a king | a piece of that colour and kind is in the set | one fewer of that kind | D when a pawn captures, G when it captures and promotes; H when the captured rook is on its corner with the right held, when the capturing piece is a king holding a right, or a rook leaving its corner while its right is held |
+| B | A pawn is captured on its square | 96 | the pawn | that pawn on that square (pawn placement is in M) | the pawn leaves the placement | D when a pawn captures, en passant included; H when the capturing piece is a king holding a right, or a rook leaving its corner while its right is held |
 | C | A pawn arrives by a step (a two-square step is two events) | 80 | the pawn | its pawn on the square behind, and no pawn on the square | the pawn is one rank on | E when a two-square step leaves an enemy pawn beside |
-| D | A pawn moves by capturing | 140 | the pawn | its pawn on the first square, and an enemy man to take | one rank on and one file over; carries a capture event (A or B) | A, B, F or G |
-| E | En passant becomes available | 16 | the pawn that stepped | a two-square step that leaves an enemy pawn beside the square reached | the condition holds for one ply; any move from it leaves it | B, for the en passant capture |
+| D | A pawn moves by capturing | 140 | the pawn | its pawn on the first square, and an enemy man to take | one rank on and one file over; carries a capture event (A or B) | A or B, the capture it carries |
+| E | En passant becomes available | 16 | the pawn that stepped | a two-square step that leaves an enemy pawn beside the square reached | the condition holds for one ply; any move from it leaves it | C, the two-square step that makes it |
 | F | Promotion by a step | 64 | the pawn | its pawn on the square behind | the pawn is gone and a piece is added (queen, rook, knight or bishop; the square decides `l` or `d`) | none |
 | G | Promotion by capturing | 112 | the pawn | its pawn on the first square, and an enemy piece to take | as F, with a capture event | A, and H when the captured rook is on its corner with the right held |
-| H | A castling right is lost | 4 | the king, or the rook on that corner | the right is held | the right is gone | a king move (both rights of that colour), a rook leaving its corner, a rook captured on its corner |
+| H | A castling right is lost | 4 | the king, or the rook on that corner | the right is held | the right is gone | A, B or G when the move captures; H again when one king move loses both rights of that colour. It arises from a king move, a rook leaving its corner or a rook captured on its corner |
 
 **Moves that carry several events** [identity §3] stay as in the navigation exits file, section 2. The destination is the ISB named by applying all of them.
 
@@ -78,4 +79,4 @@ Modules B to H: slots 1 to 5 not yet written.
 
 ## 6. Provenance
 
-Written on 13 December 2026 by the session, at the designer's direction, from his statements at 15:21, 15:48 and 16:05 (20, 23 and 24), the generator file's statements 15 to 19, and [identity §3, §4]. Section 3 is the session's arrangement of what those files hold, with no event or rule added. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 13 December 2026 by the session, at the designer's direction, from his statements at 15:21, 15:48, 16:05 and 17:12 (20, 23, 24 and 28), the generator file's statements 15 to 19, and [identity §3, §4]. Section 3 is the session's arrangement of what those files hold, with no event or rule added. No other file was changed, and no onboarding or index file points to this one yet. The Links column was corrected on 13 December at his direction, against a test of about 13 million legal moves in which the events one move carries together were recorded. It is offered for his correction.

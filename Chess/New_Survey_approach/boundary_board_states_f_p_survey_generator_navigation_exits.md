@@ -78,7 +78,7 @@ Stage 1 has 10 events, stage 2 adds 332 and stage 3 adds 180, which is 522. The 
 
 ## 4. The check
 
-**The exits are complete by construction.** The 522 events were checked exhaustively against the rule set of chess [identity §3; catalog §11.5], and `check_boundary_events.py` plays random legal games and tests that the events of every legal move turn the boundary before into the boundary after. That certification carries forward to the modular composition of the events (statement 24). A missed exit therefore cannot come from the table applied as stated. A test of code that implements the fitting would be a test of the implementation and is not part of the specification.
+**The exits are complete by construction.** The 522 events were checked exhaustively against the rule set of chess [identity §3; catalog §11.5], and `check_boundary_events.py` plays random legal games and tests that the events of every legal move turn the boundary before into the boundary after. That certification carries forward to the modular composition of the events (statement 24). A missed exit therefore cannot come from the table applied as stated. A test of code that implements the fitting would be a test of the implementation and is not part of the specification. The 522 events and the Links column of the event logic file stand unless a counterexample is found, and a change to either must account for its impact on this coverage (statement 28, in the event logic file).
 
 ---
 

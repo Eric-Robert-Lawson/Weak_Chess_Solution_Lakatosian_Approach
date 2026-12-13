@@ -37,6 +37,7 @@
 25. **The exit classes are keyed by composition, and the duplicate landings are information** (in the navigation exits file)
 26. **The piece conditions are part of the fitting, and the fitting works on every ISB** (in the navigation exits file)
 27. **The approach has reached closure in logic, as viable.** (13 December, 16:40 and 16:43) The combinatorial problem is defined in agnostic form for any given ISB, as deployable logic: given a finite set of event classes, it fits the defined ISB and enumerates each individual example that can emerge from a class, so that back to front flooding can be applied as an operation. This is the closure of the approach's logic. It is not the closure of the code or of the approach used to generate the exits; it is that the approach has reached closure as being viable. The cost model is not Syzygy's: the off-host storage, the generator logic and the ledger, as detailed in the operating loop file, change the local storage limitation that Syzygy has.
+28. **The Links column and the 522 events stand until a counterexample, and a change must account for its impact** (in the navigation event logic file)
 
 ---
 
@@ -68,4 +69,4 @@ The generator of `goals/flood/flood.cpp` is a placeholder. It goes through every
 
 ## 5. Provenance
 
-Written on 12 December 2026 by the session, at the designer's direction, from his statements of that day (17:33 to 18:03), and extended on 13 December from his statements at 13:59, 14:16, 14:21, 14:25, 14:43, 14:45, 15:04, 15:13, 15:21, 15:30, 15:33, 15:42, 15:48, 16:05, 16:30, 16:36, 16:38, 16:40 and 16:43, and from the identity, landscape, chaining and catalog files and the operating loop file as cited. On 13 December the set of events and the statements of each front were moved to the two child files, with their text and numbers unchanged. Section 2 is the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 12 December 2026 by the session, at the designer's direction, from his statements of that day (17:33 to 18:03), and extended on 13 December from his statements at 13:59, 14:16, 14:21, 14:25, 14:43, 14:45, 15:04, 15:13, 15:21, 15:30, 15:33, 15:42, 15:48, 16:05, 16:30, 16:36, 16:38, 16:40, 16:43 and 17:12, and from the identity, landscape, chaining and catalog files and the operating loop file as cited. On 13 December the set of events and the statements of each front were moved to the two child files, with their text and numbers unchanged. Section 2 is the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
