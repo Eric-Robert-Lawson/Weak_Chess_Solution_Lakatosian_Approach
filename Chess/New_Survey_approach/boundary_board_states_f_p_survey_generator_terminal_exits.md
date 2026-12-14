@@ -68,11 +68,11 @@ Statement numbers are those of the generator file, and "this document" in statem
 
 1. **Open: how to sweep most optimally,** a variable front changed when a more optimal integrated specification is discovered, with the logic and the coverage unchanged (statement 43).
 2. **Open: the draw terminal exits,** as a composition of integrated specifications for a document of their own, which points to the logic of this file (statement 39) [generator 10, 13].
-3. **Open: the use of draw logic at closure,** to complete the closure of an exit as unreachable, and the cost of applying it to a discovered region against the downstream it removes (statement 14).
+3. **Open: the use of draw logic at closure,** to complete the closure of an exit as unreachable, and the cost of applying it to a discovered region against the downstream it removes (statement 14). The obstruction as a certification procedure across ISBs is the designer's statement [loop 38].
 4. **Open: the king placements that optimal play cannot reach from the initial position,** an open front for optimization (statement 37).
 
 ---
 
 ## 6. Provenance
 
-Written on 13 December 2026 by the session, at the designer's direction, from the statements of the generator file that concern the terminal front (4, 6, 10, 13 and 14, moved here with their text unchanged, and 12, 15 and 16 by pointer), and from his statements at 17:29, 17:35, 17:38, 17:40, 17:52, 19:22, 19:26 and 19:30 (29 to 37), and at 17:48, 19:40, 19:46, 20:05, 20:10, 20:19, 20:28 and 20:30 (39 to 43), and from the chaining and catalog files and the operating loop file as cited. Section 2 and section 3 are the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 13 December 2026 by the session, at the designer's direction, from the statements of the generator file that concern the terminal front (4, 6, 10, 13 and 14, moved here with their text unchanged, and 12, 15 and 16 by pointer), and from his statements at 17:29, 17:35, 17:38, 17:40, 17:52, 19:22, 19:26 and 19:30 (29 to 37), and at 17:48, 19:40, 19:46, 20:05, 20:10, 20:19, 20:28 and 20:30 (39 to 43), and from the chaining and catalog files and the operating loop file as cited. Section 2 and section 3 are the session's reading. On 14 December a pointer to [loop 38] was added to section 5, item 3. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
