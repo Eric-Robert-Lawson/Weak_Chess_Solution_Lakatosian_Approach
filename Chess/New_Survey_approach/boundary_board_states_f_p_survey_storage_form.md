@@ -1,6 +1,6 @@
 # F Goal: The Form of the Survey's Output (the Sparse Form, the Compressed Form, and the Storage Differential against Syzygy)
 
-**Status.** Written on 14 December 2026, at the designer's direction, from his statements of 10:06 and 10:17, and extended from his statements of 11:44, 12:07 and 12:18. It is an open front, not a closed one. It takes the open items of `boundary_board_states_f_p_survey_operating_loop.md` §3a that concern the form of the output (item 2, the compressor fit, and items 3 and 4, the sparse form and the tables from a restricted region) and states them as one operation, as he did. It is the session's compilation, kept close to his words and offered for his correction. Section 1 is his. Section 2 is the session's reading, which he confirmed in part, and section 3 is the session's note, which he has not confirmed. It adds no primitive, changes no other file and does not touch the hard core. It belongs to the protective belt.
+**Status.** Written on 14 December 2026, at the designer's direction, from his statements of 10:06 and 10:17, and extended from his statements of 11:44, 12:07 and 12:18. It is an open front, not a closed one. It takes the open items of `boundary_board_states_f_p_survey_operating_loop.md` §3a that concern the form of the output (item 2, the compressor fit, and items 3 and 4, the sparse form and the tables from a restricted region) and states them as one operation, as he did. It is the session's compilation, kept close to his words and offered for his correction. Section 1 is his. Section 2 is the session's reading, which he confirmed in part, section 3 is the session's note, which he has not confirmed, and section 4 is the session's reading of the Syzygy generator, likewise not confirmed. It adds no primitive, changes no other file and does not touch the hard core. It belongs to the protective belt.
 
 **How to read it.** `[loop n]` is a statement of the operating loop file, `[loop 2b]` its section 2b, and `[generator n]` a statement of `boundary_board_states_f_p_survey_generator.md`. "The session" is the AI session that compiled this file, and "the designer" is the owner of the program.
 
@@ -65,10 +65,34 @@ The method asks that what is compared answers the same problem space. It does: t
 
 ---
 
-## 4. What is open
+## 4. What Syzygy does, as read from its generator (the session's reading, for correction)
+
+This is the object the survey form is compared with. It is read from the generator source and README of the Syzygy repository (`tbgen.c`, `rtbgen.c`, `compress.c`, `permute.c`, `README`) and from the author's forum posts of 2013, which were read as excerpts. It is one composition of integrated specifications, not ground truth: it is what the survey is compared with, not what the survey has to do. The engine-side probing code was not read.
+
+**What the generator does.**
+
+1. **Two files for each table.** The WDL file is probed during the search and is stored for both sides to move. For a piece combination that is symmetric in colour, one array serves both colours through a colour flip. The DTZ file is probed at the root only and is stored for one side. When the stored side is not the side to move, the probe resolves it with a one-ply search.
+2. **The starting form is a full array.** Each file is built from an array with one symbol for each index of the expanded index, held in memory. The generator's flood holds both sides, one byte for each index. The symbols are the WDL values plus don't-care classes: illegal positions, and positions whose result is given by a capture.
+3. **The DTZ is encoded given the WDL.** It holds values only for wins and losses, mapped to a frequency-sorted alphabet for each WDL class, in whole or half units. Draws, illegal positions and capture-given positions are don't-cares in the DTZ, so its don't-care set is derived from the WDL and the capture flags.
+4. **Don't-cares are assigned before the final compression.** The WDL don't-cares are filled from their neighbours in index order. The DTZ don't-cares are filled using the pair frequencies of the data around them. The author states the aim as setting them to what compresses best.
+5. **Compression.** A statistics pass finds which values and don't-care classes occur. A greedy search over the order of the piece types estimates the compressed size by running the pair compressor on sampled segments (the whole table when it is small), re-indexed for each candidate order, and does this separately for each WDL side and for the DTZ. The whole table is then permuted into the chosen order. The pair compression repeats in rounds over the global pair frequencies, and the resulting symbols are Huffman coded. The block size is chosen to minimise the total including the lookup index, within a cap that is set for each file type.
+6. **Random access.** A value is read by going through the index to one small block and decoding only that block. The table is never decompressed as a whole.
+7. **Independent choices.** The value alphabet, the don't-care set, the piece order, the sidedness and the block-size cap are each chosen separately for the WDL file and the DTZ file.
+
+**The author's stated reasons** (README and posts). The WDL is needed in the search and the DTZ only at the root, so the DTZ is stored for one side only. The DTZ does not duplicate information that the WDL holds. Blocks are kept small so that one value can be extracted quickly. The piece order is found by testing on a subset, because testing on the whole table is too costly.
+
+**What is not established.**
+- Why separate files compress more than one file. No source read states that a joint file compresses worse. The stated reasons concern the use pattern and the one-sided DTZ. Statement 13 is the designer's account.
+- What the don't-care freedom saves for the survey form. It is unmeasured, and it can apply only if the final form is a dense array indexed over the expanded index.
+- That Syzygy's choices are optimal. They are one composition.
+- The engine-side probing code, which was not read.
+
+---
+
+## 5. What is open
 
 1. The differential itself, written as a calculation.
-2. Syzygy's compression in detail: its index, piece order, don't-care assignment and block layout. It has not been read, and it is the deep dive. The designer's placeholder is the stand-in until then.
+2. Syzygy's compression in detail. The deep dive has begun and section 4 holds what has been read. Still to read: the index and block layout in detail, the pair compression and the code layout, how the don't-care fill is carried out, and the engine-side probe. Still to determine: whether the don't-care assignment applies to the survey form at all, which depends on whether the final form is a dense array. The designer's placeholder stands in for what is not yet read.
 3. The construction of the iterative compression so that the final compression is done without expanding the compressed iterative form (statement 14). An open front, to be resolved directly.
 4. How the survey form meets the random-access architecture that the comparison requires (statement 16). An integrated specification still to be specified.
 5. Whether the generator can inform the final compression, the iterative compression, or the composition of both. Its cost can be held off storage and regenerated [generator 45].
@@ -77,6 +101,6 @@ The method asks that what is compared answers the same problem space. It does: t
 
 ---
 
-## 5. Provenance
+## 6. Provenance
 
-Written on 14 December 2026 by the session, at the designer's direction, from his statements at 10:06 and 10:17 (1 to 10), and the operating loop file as cited. Statements 11 to 16 and the changes to sections 2 to 4 were made on 14 December from his statements of 11:44, 12:07 and 12:18, and his statement of 11:53 on the two unresolved integrated specifications, the random access and the optimization of the compression, informed section 4, items 2 and 4. Section 2 is the session's reading, which he confirmed at 10:17 except where stated. Section 3 is the session's note. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 14 December 2026 by the session, at the designer's direction, from his statements at 10:06 and 10:17 (1 to 10), and the operating loop file as cited. Statements 11 to 16 and the changes to sections 2 to 4 were made on 14 December from his statements of 11:44, 12:07 and 12:18, and his statement of 11:53 on the two unresolved integrated specifications, the random access and the optimization of the compression, informed section 5, items 2 and 4. Section 4 was added on 14 December, with his approval at 12:45, from the session's reading of the Syzygy generator source, and the open items became section 5. Section 2 is the session's reading, which he confirmed at 10:17 except where stated. Section 3 is the session's note. Section 4 is the session's reading, which he has not confirmed. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
