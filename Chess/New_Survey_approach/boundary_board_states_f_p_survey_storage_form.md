@@ -1,6 +1,6 @@
 # F Goal: The Form of the Survey's Output (the Sparse Form, the Compressed Form, and the Storage Differential against Syzygy)
 
-**Status.** Written on 14 December 2026, at the designer's direction, from his statements of 10:06 and 10:17. It is an open front, not a closed one. It takes the open items of `boundary_board_states_f_p_survey_operating_loop.md` §3a that concern the form of the output (item 2, the compressor fit, and items 3 and 4, the sparse form and the tables from a restricted region) and states them as one operation, as he did. It is the session's compilation, kept close to his words and offered for his correction. Section 1 is his. Section 2 is the session's reading, which he confirmed in part, and section 3 is the session's note, which he has not confirmed. It adds no primitive, changes no other file and does not touch the hard core. It belongs to the protective belt.
+**Status.** Written on 14 December 2026, at the designer's direction, from his statements of 10:06 and 10:17, and extended from his statements of 11:44, 12:07 and 12:18. It is an open front, not a closed one. It takes the open items of `boundary_board_states_f_p_survey_operating_loop.md` §3a that concern the form of the output (item 2, the compressor fit, and items 3 and 4, the sparse form and the tables from a restricted region) and states them as one operation, as he did. It is the session's compilation, kept close to his words and offered for his correction. Section 1 is his. Section 2 is the session's reading, which he confirmed in part, and section 3 is the session's note, which he has not confirmed. It adds no primitive, changes no other file and does not touch the hard core. It belongs to the protective belt.
 
 **How to read it.** `[loop n]` is a statement of the operating loop file, `[loop 2b]` its section 2b, and `[generator n]` a statement of `boundary_board_states_f_p_survey_generator.md`. "The session" is the AI session that compiled this file, and "the designer" is the owner of the program.
 
@@ -28,11 +28,23 @@
 
 10. **The goal.** To understand the cost model calculations of Syzygy and of the survey operation, compared like for like, and the cost model and general principle as a differential analysis of the storage savings from compression. That shows how the process affects storage, and how the compression scales relative to Syzygy.
 
+11. **Compression during the iterations.** (12:07) The iterations can be compressed during the survey flood operation, which lowers the burden of the completed survey. The information held in the iterative form is shared between the WDL and the DTZ.
+
+12. **The final form.** (12:07) The final sparse form is compressed in the architecture that separates the WDL from the DTZ, with the priors configured to differentiate between the two. A hybrid can emerge that optimizes the iterative compression and then the final compression.
+
+13. **Why two priors.** (12:07) Syzygy keeps the WDL and the DTZ as two separate priors because their compression conflicts when they are in one file. Decoupled, they compress more than they would as one file.
+
+14. **The limit and the open front.** (12:07, 12:18) Iterative compression has an inherent limit, because the final form may depend on extended resolution of the sparse form that was not compressed iteratively. Whether the iterative compression can be constructed so that the final compression is done without expanding the compressed iterative form is an open front, to be resolved directly. If expansion were required, compressing iteratively would serve no purpose, since enumerating the full expanded form and compressing it once would do the same.
+
+15. **Keeping the DTZ.** (11:44) The DTZ can be kept as a storage cost instead of being regenerated from the WDL, and it is managed as is chosen. The true storage cost can be lower with it kept.
+
+16. **The requirement for the comparison.** (12:18) The comparison with Syzygy is apples to apples only if the survey form meets the same random-access architecture as Syzygy. This is a requirement the designer has stated repeatedly.
+
 ---
 
 ## 2. The session's reading, confirmed in part (10:17: "your understanding is correct with your three points")
 
-1. **Finished levels do not change.** In a level-synchronous flood, a position resolved at a level stays resolved at it. The accumulated result can therefore be appended as completed layers, each compressed once when it completes. The sparse form does not have to be iterated on in place. What the next level needs is the working state: the frontier, whether a position is already resolved, and, for a loss, how many of its moves are still unresolved. That working state is where the storage pressure sits. Syzygy's generator holds it as one byte a position in RAM and compresses once afterwards [loop 2b].
+1. **Finished levels do not change.** In a level-synchronous flood, a position resolved at a level stays resolved at it. The accumulated result can therefore be appended as completed layers, which can be compressed during the run, the final form being compressed afterwards (statements 11 and 12). The sparse form does not have to be iterated on in place. What the next level needs is the working state: the frontier, whether a position is already resolved, and, for a loss, how many of its moves are still unresolved. That working state is where the storage pressure sits. Syzygy's generator holds it as one byte a position in RAM and compresses once afterwards [loop 2b].
 2. **The floods from different exits are not independent for losses.** A win is the best of a position's moves, so partial results combine. A loss needs every move resolved, so partial results cannot be combined without counting. The merge is therefore keyed by position, and all of a position's exit moves have to meet. One way to split it is to reduce each position's exit moves to a single seed before the flood, keyed by position, so that the iterations work on the internal moves alone. That split is the session's proposal and was not separately confirmed.
 3. **The unit of iteration is the level.** A level is a sweep seeded by all the exits at once, not one iteration for each exit. Per-exit floods merged afterwards is the modular variant, with the problem in point 2.
 4. **The ceiling.** In the exhaustive mode the information in a table does not change with its representation. The savings that change the stored size come from reducing the scope (the region, unreachable ISBs, don't-cares), which belong to the optimal mode [loop 31]. The sparse form saves in the working state and where draws dominate.
@@ -45,7 +57,8 @@ The method asks that what is compared answers the same problem space. It does: t
 
 - **The unit** is the ISB. A Syzygy table is the union of the ISBs of a piece combination [loop 2b, item 3].
 - **Syzygy's side.** The number of entries in the expanded index of the segment, and what the compressor reaches on that array in the order it chooses. Its working storage during generation is the uncompressed array.
-- **The survey's side.** The resolved entries and their values, plus what it costs to say which positions they are, which grows as the resolved share of the landscape grows. Also the working state of each iteration, and the compressed size of the finished layers.
+- **The survey's side.** The resolved entries as two priors, the WDL and the DTZ, each compared with the Syzygy prior of the same kind (statement 13). Plus what it costs to say which positions they are, which grows as the resolved share of the landscape grows. Also the working state of each iteration, and the compressed size of the finished layers.
+- **The requirement for the comparison.** The survey form has to meet the same random-access architecture as Syzygy for the comparison to be apples to apples (statement 16).
 - **Where the two meet is the ordering.** A sparse form ordered by the same index keeps the geometry and ordering that Syzygy's compression exploits. One ordered by the time of resolution loses them.
 - **Stored size and working size** are separate terms for each side.
 - **Scope terms** (the region, unreachable ISBs) exist only in the optimal mode, and are not part of the exhaustive comparison.
@@ -56,13 +69,14 @@ The method asks that what is compared answers the same problem space. It does: t
 
 1. The differential itself, written as a calculation.
 2. Syzygy's compression in detail: its index, piece order, don't-care assignment and block layout. It has not been read, and it is the deep dive. The designer's placeholder is the stand-in until then.
-3. The form of the flood's working state.
-4. The form and ordering of the accumulated result.
-5. The merge boundary across hosts: the seed reduction of section 2 against the native merge of statement 5.
-6. How this meets the off-host network, which is an open front pending access to test [loop 3a, item 5]. This file concerns the form, not the network.
+3. The construction of the iterative compression so that the final compression is done without expanding the compressed iterative form (statement 14). An open front, to be resolved directly.
+4. How the survey form meets the random-access architecture that the comparison requires (statement 16). An integrated specification still to be specified.
+5. Whether the generator can inform the final compression, the iterative compression, or the composition of both. Its cost can be held off storage and regenerated [generator 45].
+6. The merge boundary across hosts: the seed reduction of section 2 against the native merge of statement 5.
+7. How this meets the off-host network, which is an open front pending access to test [loop 3a, item 5]. This file concerns the form, not the network.
 
 ---
 
 ## 5. Provenance
 
-Written on 14 December 2026 by the session, at the designer's direction, from his statements at 10:06 and 10:17 (1 to 10), and the operating loop file as cited. Section 2 is the session's reading, which he confirmed at 10:17 except where stated. Section 3 is the session's note. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 14 December 2026 by the session, at the designer's direction, from his statements at 10:06 and 10:17 (1 to 10), and the operating loop file as cited. Statements 11 to 16 and the changes to sections 2 to 4 were made on 14 December from his statements of 11:44, 12:07 and 12:18, and his statement of 11:53 on the two unresolved integrated specifications, the random access and the optimization of the compression, informed section 4, items 2 and 4. Section 2 is the session's reading, which he confirmed at 10:17 except where stated. Section 3 is the session's note. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
