@@ -39,6 +39,7 @@
 27. **The approach has reached closure in logic, as viable.** (13 December, 16:40 and 16:43) The combinatorial problem is defined in agnostic form for any given ISB, as deployable logic: given a finite set of event classes, it fits the defined ISB and enumerates each individual example that can emerge from a class, so that back to front flooding can be applied as an operation. This is the closure of the approach's logic. It is not the closure of the code or of the approach used to generate the exits; it is that the approach has reached closure as being viable. The cost model is not Syzygy's: the off-host storage, the generator logic and the ledger, as detailed in the operating loop file, change the local storage limitation that Syzygy has.
 28. **The Links column and the 522 events stand until a counterexample, and a change must account for its impact** (in the navigation event logic file)
 38. **The two fronts split the problem space, and that is a property of the composition.** (13 December, 19:40 and 19:46) The 522 events compress the navigation between about 10^21 different ISBs. The other front works within the definition of one chosen ISB, on the complementary problem space. Together they compose the agnostic composition of the entire problem space of chess, which has about 10^44 positions, and the two coverage spaces split it relatively evenly. This is a higher level architectural finding. It is not specific to checkmate terminal exits or to draw terminal exits, and holds for both. It is a property of the composition of the integrated specifications, emergent from the split into two fronts regardless of the approach and the specifications.
+44. **The closure of both fronts stands unless a counterexample or a more optimal understanding of the established approaches emerges.** (13 December, 20:30) This is the same condition for the navigation exits and for the terminal exits.
 
 ---
 
@@ -64,7 +65,7 @@ The generator of `goals/flood/flood.cpp` is a placeholder. It goes through every
 
 ## 4. To write, and what is open
 
-1. **To write: the two fronts.** The logic of each navigation event (the navigation event logic file). The classes of mating nets (the terminal exits file), when the designer works on it.
+1. **To write: the logic of each navigation event** (the navigation event logic file). The terminal front has reached closure (the terminal exits file).
 2. **Open: the representation of an ISB's identity** the generator takes and gives, for storage, to discover the optimal answer [identity §5].
 3. **Open on purpose: what is saved about an ISB and carried forward** (statement 8).
 
@@ -72,4 +73,4 @@ The generator of `goals/flood/flood.cpp` is a placeholder. It goes through every
 
 ## 5. Provenance
 
-Written on 12 December 2026 by the session, at the designer's direction, from his statements of that day (17:33 to 18:03), and extended on 13 December from his statements at 13:59, 14:16, 14:21, 14:25, 14:43, 14:45, 15:04, 15:13, 15:21, 15:30, 15:33, 15:42, 15:48, 16:05, 16:30, 16:36, 16:38, 16:40, 16:43, 17:12, 19:40 and 19:46, and from the identity, landscape, chaining and catalog files and the operating loop file as cited. On 13 December the set of events and the statements of each front were moved to the two child files, with their text and numbers unchanged. Section 2 is the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
+Written on 12 December 2026 by the session, at the designer's direction, from his statements of that day (17:33 to 18:03), and extended on 13 December from his statements at 13:59, 14:16, 14:21, 14:25, 14:43, 14:45, 15:04, 15:13, 15:21, 15:30, 15:33, 15:42, 15:48, 16:05, 16:30, 16:36, 16:38, 16:40, 16:43, 17:12, 19:40, 19:46 and 20:30, and from the identity, landscape, chaining and catalog files and the operating loop file as cited. On 13 December the set of events and the statements of each front were moved to the two child files, with their text and numbers unchanged. Section 2 is the session's reading. No other file was changed, and no onboarding or index file points to this one yet. It is offered for his correction.
