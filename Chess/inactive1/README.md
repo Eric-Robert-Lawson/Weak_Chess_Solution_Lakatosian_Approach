@@ -2,7 +2,7 @@
 
 The files a session is given at the start: the survey and Syzygy composition as documented now, the cost model and the working protocol.
 
-**Newer understanding.** `boundary_board_states_f_p_program_overview.md` (dated and bounded to 16 December 2026, 18:15) supersedes this file on where the program stands. Read it first for that. The paragraphs below from "Where the program stands, and why work stopped here" through "A session picking this up" are the designer's account of 6 December 2026, kept as written, and are read as that account of that date. For the reading order, the folder layout and the pointers below, this file still holds. A later overview or later dated file supersedes the overview in the same way.
+**Newer understanding.** `boundary_board_states_f_p_program_overview.md` (dated and bounded to 17 December 2026, 09:37) supersedes this file on where the program stands. Read it first for that. The paragraphs below from "Where the program stands, and why work stopped here" through "A session picking this up" are the designer's account of 6 December 2026, kept as written, and are read as that account of that date. For the reading order, the folder layout and the pointers below, this file still holds. A later overview or later dated file supersedes the overview in the same way.
 
 **Reading order.** The overview above, then `onboarding_protocol.md` in full. Then the index of the goal files (`boundary_board_states_f_p_goal_docs_index.md`), which holds the tiers: tier 1 is goals general (statements 14, 15, 33 and 35 first) and the agnostic operation file §1 to §5; tier 2 is the survey goal file and the plan §0 to §5, for survey or code work; tier 3 is the rest, when a question touches it.
 
