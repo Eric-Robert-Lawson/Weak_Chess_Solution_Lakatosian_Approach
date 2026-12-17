@@ -28,7 +28,7 @@ The numbered points are the designer's statements of 8 December 2026 (point 1 al
 
 13. **What a cost model cannot settle.** The designer states that these hold for any problem space.
     - **Reality does not care about the window.** The window bears on whether an approach is viable now, not on what the solution is. A best, possibly unique, composition may lie outside it, a technological limit that a new paradigm or innovation may expand. Nothing says one must exist inside it.
-    - **Best is not shown by working.** One can never really conclude that a better composition exists. Without exhaustively covering the landscape of integrated specifications, it is likely near impossible to conclude one has the best. That a composition merely works, as the periodic table does, does not show it.
+    - **Best is not shown by working.** One can never really conclude that a better composition exists. Without exhaustively covering the landscape of integrated specifications, it is likely near impossible to conclude one has the best. That a composition merely works, as the periodic table does, does not show it. He states (17 December) that certifying the best composition is not reachable, but certifying that a composition beats everything tried is, by the cost model's calculation against the set run.
     - **Viability is not compatibility.** A part's cost model benefit is a measure of its viability, not of what a composition saves. That depends on architectural joint compatibility, which stays open until examined: a saving one part allows may conflict with the arrangement another needs, and compatibility or incompatibility can emerge. Telling these apart from the cost model benefits may be possible but is extremely hard.
 
 ## What this asks of a session
