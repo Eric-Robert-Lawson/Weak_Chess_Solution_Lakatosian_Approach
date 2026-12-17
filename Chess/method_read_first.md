@@ -1,8 +1,8 @@
 # The method: read this before anything else
 
-The numbered points are the designer's statements of 8 December 2026, in his words as closely as a summary allows. The last section is the session's wording.
+The numbered points are the designer's statements of 8 December 2026 (point 1 also carries his statements of 17 December, dated), in his words as closely as a summary allows. The last section is the session's wording.
 
-1. **What this is.** The designer states that this is how he reasons, and how he derives again everything he understands. It is a method, not a theory put up for debate. "Lakatosian" is the closest name he found. The method does not come from Lakatos and is not fully covered by Lakatos, so it is not to be read through that account.
+1. **What this is.** The designer states that this is how he reasons, and how he derives again everything he understands. It is a method, not a theory put up for debate. "Lakatosian" is the closest name he found. The method does not come from Lakatos and is not fully covered by Lakatos, so it is not to be read through that account. He states (17 December) that he first tried to describe it as Lakatosian and it was not: it was missing the cost model and the calculation of integrated specifications, which measure the progression of the method explicitly and systematically. He states that the method used a scientific methodology as an integrated specification, composed with other integrated specifications, to compose the distinct methodology, which he calls meta-recursive. It is not Lakatosian because Lakatos has no notion of integrated specifications or of that systematic measurement with a cost model.
 
 2. **What a scientific method is.** The designer states that, as he understands it, a scientific method is the creation of a generative framework that expands understanding of reality: a methodology that can be iterated upon to cumulatively gain understanding about a problem space, and how to leverage it most optimally, in order to gain information and understanding as efficiently as possible.
 
