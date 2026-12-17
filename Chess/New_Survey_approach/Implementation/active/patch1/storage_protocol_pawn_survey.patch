@@ -1,0 +1,1438 @@
+diff --git a/README.md b/README.md
+index 0968940..ce8f249 100644
+--- a/README.md
++++ b/README.md
+@@ -87,3 +87,25 @@ The reader is goal code for the bridge (`bridge_stage_final.patch`, built with `
+ - The piece does not search, and nothing in it is called from a search point (`arrive`, `evaluate` and the others): where the goal asks, and what it does with the answer, is the goal's choice. Nothing is timed.
+ - The checks load the goal and look up board states; they do not run a search. The net could not be downloaded here, and a search needs it. The call from inside a search, with several threads, is not exercised.
+ - The engine tree used was built with the net embedding off.
++
++## Survey with pawns and the checks over every ISB of up to four men (`scripts/survey_pawns/`, `scripts/four_men/`)
++
++Tooling for the sentence of `boundary_board_states_f_p_survey_choice_region_description.md` (section 3, items 12 and 13). Nothing here is a result: the scripts print counts and write files into the directories you give.
++
++Needs the same as above, and `naming.h` in `scripts/`.
++
++- `survey_pawns/flood_p.cpp`: the pawnless survey of `flood2.cpp` extended to pawns. `g++ -O2 -std=c++17 flood_p.cpp -o flood_p -I..`. `./flood_p NAME OUTDIR` for one ISB (`krvkr`, `kpvk wpa2`), `./flood_p three OUTDIR` and `./flood_p four OUTDIR` for every ISB with a pawn of up to three and four men. It writes `states_<name>.bin` in the 12-byte record above. An ISB is its pieces and its pawn squares; en passant is an ISB of its own; every pawn move is an exit; the left-right mirror, and the exchange of the sides where both have pawns, fold the ISBs.
++- `survey_pawns/make_pawn_refs.sh <tb_dir> <work_dir> <refs_dir> KPvK ...`: Syzygy's pawn generator, the WDL files of the pawn tables.
++- `survey_pawns/pawn_check.py <stride> <states files>`: needs `SZ_PAWN_TB` (the pawn tables) and `SZ_REF` (the pawnless tables). For every `stride`-th board state it compares legality, the class and the exit flags with Syzygy's WDL (exit flags from the children's WDL; every move is an exit in an en passant ISB). Prints `DIFF` for a file with a difference and the totals as JSON.
++- `four_men/run_pawnless.sh <flood_p> <outdir>`: the 25 pawnless ISBs of up to four men.
++- `four_men/` Python scripts read `SZ_STATES` (a directory of `states_<name>.bin` of those 25 ISBs) and `SZ_REF`: `table.py` (depth and counts per ISB, written to `$SZ_OUT/table.json`), `syz_check.py` (class and exit flags against Syzygy on a sample), `rule_check.py` (the capture rule of the sentence against the survey's exit flags), `derive3.py NAME PIECE` (KQvK or KRvK derived again bottom up from a move generator, e.g. `derive3.py kqvk q`, and compared with the survey), `r1_check.py NAME...` (the one-ply description of the ISBs with a queen or rook against a lone king). `syz_check.py` and `rule_check.py` take ISB names, or all the files of `SZ_STATES` if they get none; `table.py` takes none.
++
++Known limits: samples, not exhaustive, except where the script says it takes every board state; python-chess rejects some board states the survey counts as valid (impossible double checks) and the checks skip them; castling rights and five or more men are not handled.
++
++## The sentence and the classification checks (`scripts/classification/`)
++
++Tooling for choice region file section 3, items 4, 10 and 11. The classification here is the survey's, and these scripts check it and the sentence's exit values against independent code.
++
++- `krvkr_exit_rule.py <states_krvkr.bin> [n]` and `kqvkq_exit_rule.py`: with python-chess as a separate move generator, check the exit values, the mate predicate and the exit flags, and compare the classification with Syzygy's WDL (`SZ_REF`). `kqvkq_exit_rule.py` reads `SZ_STATES`, needs `SZ_REF`, and writes the capture children to `$SZ_OUT/kids.pkl`.
++- `krvkr_exit_chain.py` and `kqvkq_exit_chain.py` (reads `kids.pkl`): whether an exit that the sentence counts as a win lands on a lone-king board state that is lost with a finite level, against the survey's KRvK or KQvK output and Syzygy.
++- `bounded_search.c`: the bounded search from the sentence with no table, for KvK with one slider each. `gcc -O2 -o bs bounded_search.c`; `bs rr|qq statesfile mode start count stride maxdepth nodelimit`. Mode 0 checks the generator against the survey's flags. Mode 1 finds the level by iterative deepening to `maxdepth` and compares kind and level. Mode 4 counts repeated calls. The KQvKQ search is slow at depth 19, and the time grows with the number of board states searched.
+diff --git a/scripts/classification/bounded_search.c b/scripts/classification/bounded_search.c
+new file mode 100644
+index 0000000..1b81078
+--- /dev/null
++++ b/scripts/classification/bounded_search.c
+@@ -0,0 +1,105 @@
++// Bounded search from the sentence, no table.  KvK + one slider each (rook or queen), either side to move.
++// Value of a board state: Win(S,d) = the side to move can force, within d plies, a win: a capture whose downstream
++// (lone king to move) is not a draw, or a move into a board state that is Lose(.,d-1).  Lose(S,d) = mated, or no capture
++// exists and every move leads to Win(.,d-1).  Draw otherwise.  The downstream of a capture is the one-ply lone-king rule.
++#include <stdio.h>
++#include <stdlib.h>
++#include <stdint.h>
++#include <string.h>
++#include <time.h>
++typedef uint64_t u64;
++static int SL;           // 0 rook, 1 queen
++static u64 kmask[64];
++static const int DR[8]={1,-1,0,0,1,1,-1,-1}, DF[8]={0,0,1,-1,1,-1,1,-1};
++static u64 *TK; static uint32_t *TR; static u64 TMASK; static uint32_t curroot; static u64 calls_total, distinct_root, distinct_global; static int instr=0;
++static u64 nodes, nodelimit; static int abortflag; static int MINLVL=0;
++static inline int onb(int r,int f){return r>=0&&r<8&&f>=0&&f<8;}
++static void init(){ for(int s=0;s<64;s++){u64 m=0;int r=s>>3,f=s&7;for(int d=0;d<8;d++){int a=r+DR[d],b=f+DF[d];if(onb(a,b))m|=1ULL<<(a*8+b);}kmask[s]=m;} }
++// slider attacks from sq with occupancy occ
++static u64 satt(int sq,u64 occ){ u64 m=0;int r0=sq>>3,f0=sq&7;int nd=SL?8:4;
++  for(int d=0;d<nd;d++){int r=r0+DR[d],f=f0+DF[d];while(onb(r,f)){int q=r*8+f;m|=1ULL<<q;if(occ>>q&1)break;r+=DR[d];f+=DF[d];}} return m; }
++typedef struct { int k, p; } Side;   // p=-1 when captured
++static inline void note(Side us,Side th,int d,int fn){ if(!instr)return; u64 key=((u64)us.k)|((u64)us.p<<6)|((u64)th.k<<12)|((u64)th.p<<18)|((u64)d<<24)|((u64)fn<<30); key+=1;
++  u64 h=(key*0x9E3779B97F4A7C15ULL)>>20&TMASK; calls_total++;
++  while(TK[h] && TK[h]!=key) h=(h+1)&TMASK;
++  if(!TK[h]){TK[h]=key;TR[h]=curroot;distinct_root++;distinct_global++;} else if(TR[h]!=curroot){TR[h]=curroot;distinct_root++;} }
++
++// is square q attacked by side 'a' given occupancy occ (the attacked square's own occupant is irrelevant)
++static inline int attacked(int q,Side a,u64 occ){ if(kmask[a.k]>>q&1)return 1; if(a.p>=0 && a.p!=q && (satt(a.p,occ)>>q&1))return 1; return 0; }
++// lone king lk to move against mover m: returns 1 if draw (stalemate or can capture the slider), 0 if lost for the lone king
++static int lone(Side m,int lk){
++  u64 occ=(1ULL<<m.k)|(1ULL<<m.p);  // lone king removed from occupancy for sliding attacks through its square
++  int incheck = attacked(lk,m,occ|(1ULL<<lk));
++  int legal=0;
++  for(u64 mm=kmask[lk];mm;mm&=mm-1){int q=__builtin_ctzll(mm); if(q==m.k)continue;
++    if(attacked(q,m,occ|(1ULL<<q)))continue;   // q may be the slider's square: attacked() excludes the slider itself on its own square, the king still defends it
++    legal++; if(q==m.p)return 1; }
++  if(legal==0) return !incheck;   // stalemate draw, mate not a draw
++  return 0;
++}
++typedef struct { int ex; int ch_us_k,ch_us_p; } Mv;  // ex: 0 inside, 1 winning exit, 2 drawing exit
++static int gen(Side us,Side th,Mv*out,int*incheck){
++  int n=0; u64 occ=(1ULL<<us.k)|(1ULL<<th.k)|(us.p>=0?1ULL<<us.p:0)|(th.p>=0?1ULL<<th.p:0);
++  *incheck = attacked(us.k,th,occ);
++  // king moves
++  for(u64 mm=kmask[us.k];mm;mm&=mm-1){int q=__builtin_ctzll(mm); if(q==us.p||q==th.k)continue;
++    Side t2=th; int cap=0; if(q==th.p){t2.p=-1;cap=1;}
++    u64 o2=(1ULL<<q)|(1ULL<<th.k)|(us.p>=0?1ULL<<us.p:0)|(t2.p>=0?1ULL<<t2.p:0);
++    if(attacked(q,t2,o2))continue;
++    Mv m; m.ch_us_k=q; m.ch_us_p=us.p;
++    if(cap){ Side mv={q,us.p}; m.ex = lone(mv,th.k)?2:1; } else m.ex=0;
++    out[n++]=m; }
++  // slider moves
++  if(us.p>=0){ int r0=us.p>>3,f0=us.p&7;int nd=SL?8:4;
++    for(int d=0;d<nd;d++){int r=r0+DR[d],f=f0+DF[d];
++      while(onb(r,f)){int q=r*8+f; if(q==us.k||q==th.k)break;
++        int cap=(q==th.p); Side t2=th; if(cap)t2.p=-1;
++        u64 o2=(1ULL<<us.k)|(1ULL<<th.k)|(1ULL<<q)|(t2.p>=0?1ULL<<t2.p:0);
++        if(!attacked(us.k,t2,o2)){ Mv m; m.ch_us_k=us.k; m.ch_us_p=q;
++          if(cap){Side mv={us.k,q}; m.ex=lone(mv,th.k)?2:1;} else m.ex=0; out[n++]=m; }
++        if(cap)break; r+=DR[d];f+=DF[d]; } } }
++  return n; }
++static int Lose(Side us,Side th,int d);
++static int Win(Side us,Side th,int d){
++  if(d<=0)return 0; if(++nodes>nodelimit){abortflag=1;return 0;} note(us,th,d,0);
++  Mv mv[64]; int ic; int n=gen(us,th,mv,&ic);
++  for(int i=0;i<n;i++){ if(mv[i].ex==1)return 1; }
++  for(int i=0;i<n;i++){ if(mv[i].ex==0){ Side u2={mv[i].ch_us_k,mv[i].ch_us_p}; if(Lose(th,u2,d-1))return 1; if(abortflag)return 0; } }
++  return 0; }
++static int Lose(Side us,Side th,int d){
++  if(++nodes>nodelimit){abortflag=1;return 0;} note(us,th,d,1);
++  Mv mv[64]; int ic; int n=gen(us,th,mv,&ic);
++  if(n==0) return ic;
++  if(d<=0)return 0;
++  for(int i=0;i<n;i++) if(mv[i].ex!=0)return 0;
++  for(int i=0;i<n;i++){ Side u2={mv[i].ch_us_k,mv[i].ch_us_p}; if(!Win(th,u2,d-1))return 0; if(abortflag)return 0; }
++  return 1; }
++int main(int argc,char**argv){
++  // usage: bs ISB(rr|qq) statesfile mode start count stride maxdepth nodelimit
++  SL = argv[1][0]=='q'; const char*fn=argv[2]; int mode=atoi(argv[3]); long start=atol(argv[4]),count=atol(argv[5]),stride=atol(argv[6]); int K=atoi(argv[7]); nodelimit=strtoull(argv[8],0,10);
++  if(argc>9)MINLVL=atoi(argv[9]); init(); FILE*f=fopen(fn,"rb"); fseek(f,0,SEEK_END); long N=ftell(f)/12; fseek(f,0,SEEK_SET);
++  unsigned char*R=malloc(N*12); fread(R,12,N,f); fclose(f);
++  // mode 0: generator validation vs survey flags;  mode 1: exact level by iterative deepening to K, compare with survey (kind, level)
++  long done=0,bad=0,aborted=0; u64 totnodes=0; long cnt_kind[4]={0},agree[4]={0}; u64 maxn=0; long flagbad=0;
++  clock_t t0=clock();
++  for(long i=start;i<N&&done<count;i+=stride){ unsigned char*r=R+i*12; Side w={r[0],r[2]},b={r[1],r[3]};
++    Side us= r[6]==0?w:b, th= r[6]==0?b:w; int kind=r[7]; int lvl=r[8]|(r[9]<<8); int flags=r[10];
++    done++;
++    if(mode==0){ Mv mv[64];int ic;int n=gen(us,th,mv,&ic); int win=0,dr=0; for(int j=0;j<n;j++){if(mv[j].ex==1)win=1; if(mv[j].ex==2)dr=1;}
++      int fl=(n?8:0)|(ic?16:0)|(win?1:0)|(dr?2:0); if(fl!=flags)flagbad++; continue; }
++    if(mode==2 && (kind==0 || lvl<MINLVL)) { done--; continue; }
++    if(mode==4){ if(kind!=0){done--;continue;} if(!instr){instr=1; TMASK=(1ULL<<27)-1; TK=calloc(TMASK+1,8); TR=calloc(TMASK+1,4);} curroot=(uint32_t)done; nodes=0; abortflag=0; u64 c0=calls_total,dr0=distinct_root; int v=Win(us,th,K)||Lose(us,th,K); (void)v; printf("root %ld calls %llu distinct_in_root %llu\n",done,(unsigned long long)(calls_total-c0),(unsigned long long)(distinct_root-dr0)); continue; }
++    if(mode==3){ if(kind!=0){done--;continue;} nodes=0;abortflag=0; int v=Win(us,th,K)||Lose(us,th,K); totnodes+=nodes; if(nodes>maxn)maxn=nodes; if(abortflag)aborted++; else if(v)bad++; cnt_kind[0]++; continue; }
++    nodes=0; abortflag=0; int found=-1;
++    // draws need the full depth: check both
++    for(int d=0;d<=K;d++){ int v = (d&1)? Win(us,th,d) : Lose(us,th,d); if(abortflag)break; if(v){found=d;break;} }
++    totnodes+=nodes; if(nodes>maxn)maxn=nodes;
++    if(abortflag){aborted++;continue;}
++    int expect_nd = kind!=0; int ok;
++    if(found<0) ok = !expect_nd || lvl>K; else ok = expect_nd && lvl==found && ((found&1)? kind==1 : kind==2);
++    cnt_kind[kind]++; if(ok)agree[kind]++; else {bad++; if(bad<=5)fprintf(stderr,"MISMATCH i=%ld kind=%d lvl=%d found=%d\n",i,kind,lvl,found);} }
++  if(instr) printf("TOTAL calls %llu distinct_across_all_roots %llu\n",(unsigned long long)calls_total,(unsigned long long)distinct_global);
++  double secs=(double)(clock()-t0)/CLOCKS_PER_SEC;
++  printf("{\"mode\":%d,\"states\":%ld,\"flagbad\":%ld,\"mismatch\":%ld,\"aborted\":%ld,\"kind_counts\":[%ld,%ld,%ld],\"agree\":[%ld,%ld,%ld],\"nodes\":%llu,\"max_nodes\":%llu,\"cpu_seconds\":%.2f}\n",
++    mode,done,flagbad,bad,aborted,cnt_kind[0],cnt_kind[1],cnt_kind[2],agree[0],agree[1],agree[2],(unsigned long long)totnodes,(unsigned long long)maxn,secs);
++  return 0; }
+diff --git a/scripts/classification/kqvkq_exit_chain.py b/scripts/classification/kqvkq_exit_chain.py
+new file mode 100644
+index 0000000..a0526e6
+--- /dev/null
++++ b/scripts/classification/kqvkq_exit_chain.py
+@@ -0,0 +1,34 @@
++import os
++import pickle, json, numpy as np, chess
++from collections import Counter
++K = np.fromfile(os.environ['SZ_STATES']+'/states_kqvk.bin', dtype=np.uint8).reshape(-1, 12)
++key = {(int(r[0]), int(r[1]), int(r[2]), int(r[6])): (int(r[7]), int(r[8]) | int(r[9]) << 8) for r in K}
++kids = pickle.load(open(os.environ.get('SZ_OUT','.')+'/kids.pkl', 'rb'))
++def tr(q, t):
++    f, rk = q & 7, q >> 3
++    if t & 1: f = 7 - f
++    if t & 2: rk = 7 - rk
++    if t & 4: f, rk = rk, f
++    return rk * 8 + f
++cnt = Counter(); mx = 0; unmatched = 0; notlone = 0; rule_vs_sz = 0; rule_vs_survey = 0
++for fen, (rule_draw, wdl, turn) in kids.items():
++    b = chess.Board(fen + ' - - 0 1')
++    # child: queen holder is the side that did not move last; lone king to move
++    c = b.copy()
++    if c.pieces(chess.QUEEN, chess.BLACK): c = c.mirror()
++    wk, bk = c.king(chess.WHITE), c.king(chess.BLACK)
++    wq = list(c.pieces(chess.QUEEN, chess.WHITE))[0]
++    side = 0 if c.turn == chess.WHITE else 1
++    if side != 1: notlone += 1
++    kind = lvl = None
++    for t in range(8):
++        k2 = (tr(wk, t), tr(bk, t), tr(wq, t), side)
++        if k2 in key: kind, lvl = key[k2]; break
++    if kind is None: unmatched += 1; continue
++    cnt[(kind, wdl)] += 1
++    if kind == 2: mx = max(mx, lvl)
++    if rule_draw != (wdl == 0): rule_vs_sz += 1
++    if rule_draw != (kind == 0): rule_vs_survey += 1
++print(json.dumps({'children': len(kids), 'unmatched': unmatched, 'lone_king_not_to_move': notlone,
++  'by (survey kind, syzygy wdl of child)': {str(k): v for k, v in sorted(cnt.items(), key=str)},
++  'max_level_lost_child': mx, 'rule_vs_syzygy_differs': rule_vs_sz, 'rule_vs_survey_differs': rule_vs_survey}))
+diff --git a/scripts/classification/kqvkq_exit_rule.py b/scripts/classification/kqvkq_exit_rule.py
+new file mode 100644
+index 0000000..6bd9447
+--- /dev/null
++++ b/scripts/classification/kqvkq_exit_rule.py
+@@ -0,0 +1,77 @@
++# KQvKQ: independent exit-rule check with python-chess, and the survey's classification against Syzygy WDL.
++# states record: sq[0..3] = wK, bK, wQ, bQ; r[6] side (0 white to move); r[7] kind (0 draw,1 win,2 loss); r[8],r[9] level lo,hi; r[10] flags
++import os, sys, json, pickle, numpy as np, chess, chess.syzygy
++from multiprocessing import Pool
++PATH = os.environ['SZ_STATES']+'/states_kqvkq.bin'
++R = np.fromfile(PATH, dtype=np.uint8).reshape(-1, 12)
++
++def child_is_draw(b):
++    mv = list(b.legal_moves)
++    if not mv:
++        return not b.is_check()
++    return any(b.is_capture(m) for m in mv)
++
++def work(rng):
++    lo, hi = rng
++    tb = chess.syzygy.open_tablebase(os.environ['SZ_REF'])
++    c = dict(n=0, invalid=0, mv_bad=0, chk_bad=0, win_bad=0, draw_bad=0, lose_bad=0, caps=0, mates=0, stale=0,
++             mate_kind_bad=0, win_exit_states=0, draw_exit_states=0, both_exit_states=0,
++             sz_nd_vs_survey_bad=0, sz_sign_bad=0, sz_cursed=0, nondraw=0, noncap_exit_moves=0)
++    kids = {}
++    for i in range(lo, hi):
++        r = R[i]
++        b = chess.Board(None)
++        b.set_piece_at(int(r[0]), chess.Piece(chess.KING, chess.WHITE))
++        b.set_piece_at(int(r[1]), chess.Piece(chess.KING, chess.BLACK))
++        b.set_piece_at(int(r[2]), chess.Piece(chess.QUEEN, chess.WHITE))
++        b.set_piece_at(int(r[3]), chess.Piece(chess.QUEEN, chess.BLACK))
++        b.turn = chess.WHITE if r[6] == 0 else chess.BLACK
++        c['n'] += 1
++        if not b.is_valid():
++            c['invalid'] += 1; continue
++        f = int(r[10])
++        mv = list(b.legal_moves)
++        if bool(mv) != bool(f & 8): c['mv_bad'] += 1
++        if b.is_check() != bool(f & 16): c['chk_bad'] += 1
++        if not mv:
++            if b.is_check(): c['mates'] += 1
++            else: c['stale'] += 1
++            if b.is_check() != (r[7] == 2 and (int(r[8]) | int(r[9]) << 8) == 0): c['mate_kind_bad'] += 1
++        caps = [m for m in mv if b.is_capture(m)]
++        c['caps'] += len(caps)
++        win = draw = False
++        for m in caps:
++            b.push(m)
++            d = child_is_draw(b)
++            if d: draw = True
++            else: win = True
++            fen = b.board_fen() + (' w' if b.turn else ' b')
++            if fen not in kids:
++                kids[fen] = (d, tb.probe_wdl(b), b.turn)
++            b.pop()
++        if win != bool(f & 1): c['win_bad'] += 1
++        if draw != bool(f & 2): c['draw_bad'] += 1
++        if f & 4: c['lose_bad'] += 1
++        c['win_exit_states'] += win; c['draw_exit_states'] += draw; c['both_exit_states'] += (win and draw)
++        w = tb.probe_wdl(b)
++        sn = r[7] != 0
++        if (w != 0) != sn: c['sz_nd_vs_survey_bad'] += 1
++        if w != 0:
++            c['nondraw'] += 1
++            # sign: survey kind 1 = win for side to move, 2 = loss for side to move
++            if (w > 0) != (r[7] == 1): c['sz_sign_bad'] += 1
++        if abs(w) == 1: c['sz_cursed'] += 1
++    return c, kids
++
++if __name__ == '__main__':
++    N = len(R)
++    ch = 20000
++    rngs = [(a, min(a + ch, N)) for a in range(0, N, ch)]
++    tot = {}; kids = {}
++    with Pool(2) as p:
++        for c, k in p.imap_unordered(work, rngs):
++            for kk, v in c.items(): tot[kk] = tot.get(kk, 0) + v
++            kids.update(k)
++    print(json.dumps(tot), flush=True)
++    pickle.dump(kids, open(os.environ.get('SZ_OUT','.')+'/kids.pkl', 'wb'))
++    print('children', len(kids))
+diff --git a/scripts/classification/krvkr_exit_chain.py b/scripts/classification/krvkr_exit_chain.py
+new file mode 100644
+index 0000000..84b005c
+--- /dev/null
++++ b/scripts/classification/krvkr_exit_chain.py
+@@ -0,0 +1,55 @@
++# Does an exit that the sentence counts as a win carry to the terminal condition?  For every capture (navigation exit) of every
++# KRvKR board state: the child is a KRvK board state with the lone king to move.  Look the child up in the survey's KRvK output
++# (kind, level to mate) and in Syzygy's WDL, and list every exception to "not a draw => a forced loss with a finite level".
++import os, sys, json, numpy as np, chess, chess.syzygy
++S = np.fromfile(os.environ['SZ_STATES']+'/states_krvkr.bin', dtype=np.uint8).reshape(-1, 12)
++K = np.fromfile(os.environ['SZ_STATES']+'/states_krvk.bin', dtype=np.uint8).reshape(-1, 12)
++key = {}
++for r in K:
++    key[(int(r[0]), int(r[1]), int(r[2]), int(r[6]))] = (int(r[7]), int(r[8]) | int(r[9]) << 8)
++tb = chess.syzygy.open_tablebase(os.environ['SZ_REF'])
++seen = {}
++stat = dict(captures=0, children_unique=0)
++for r in S:
++    b = chess.Board(None)
++    b.set_piece_at(int(r[0]), chess.Piece(chess.KING, chess.WHITE)); b.set_piece_at(int(r[1]), chess.Piece(chess.KING, chess.BLACK))
++    b.set_piece_at(int(r[2]), chess.Piece(chess.ROOK, chess.WHITE)); b.set_piece_at(int(r[3]), chess.Piece(chess.ROOK, chess.BLACK))
++    b.turn = chess.WHITE if r[6] == 0 else chess.BLACK
++    for m in b.legal_moves:
++        if not b.is_capture(m): continue
++        stat['captures'] += 1
++        b.push(m)
++        fen = b.board_fen() + (' w' if b.turn else ' b')
++        if fen not in seen:
++            c = b.copy()
++            if c.occupied_co[chess.BLACK] != 0 and c.pieces(chess.ROOK, chess.BLACK):
++                c = c.mirror()      # rook holder to white, as in the survey's KRvK
++            wk, bk = c.king(chess.WHITE), c.king(chess.BLACK)
++            wr = list(c.pieces(chess.ROOK, chess.WHITE))[0]
++            side = 0 if c.turn == chess.WHITE else 1
++            kind, lvl = (None, None)
++            for t in range(8):
++                def tr(q):
++                    f, rk = q & 7, q >> 3
++                    if t & 1: f = 7 - f
++                    if t & 2: rk = 7 - rk
++                    if t & 4: f, rk = rk, f
++                    return rk * 8 + f
++                k2 = (tr(wk), tr(bk), tr(wr), side)
++                if k2 in key: kind, lvl = key[k2]; break
++            mv = list(b.legal_moves)
++            rule_draw = (not mv and not b.is_check()) or any(b.is_capture(x) for x in mv)
++            seen[fen] = (kind, lvl, tb.probe_wdl(b), side, c.turn, rule_draw, b.is_check())
++        b.pop()
++stat['children_unique'] = len(seen)
++from collections import Counter
++cnt = Counter()
++mx = 0
++for fen, (kind, lvl, wdl, side, turn, has, chk) in seen.items():
++    cnt[(kind, wdl)] += 1
++    if kind == 2: mx = max(mx, lvl)
++stat['by (survey kind, syzygy wdl of the child for the lone king)'] = {str(k): v for k, v in sorted(cnt.items(), key=str)}
++stat['max_level_of_a_lost_child'] = mx
++stat['rule_vs_syzygy_differs'] = sum(1 for v in seen.values() if v[5] != (v[2] == 0))
++stat['lone_king_not_to_move'] = sum(1 for v in seen.values() if v[3] != 1)
++print(json.dumps(stat))
+diff --git a/scripts/classification/krvkr_exit_rule.py b/scripts/classification/krvkr_exit_rule.py
+new file mode 100644
+index 0000000..6cdcd57
+--- /dev/null
++++ b/scripts/classification/krvkr_exit_rule.py
+@@ -0,0 +1,61 @@
++# Usage: krvkr_exit_rule.py <states_krvkr.bin> [number of board states]
++# Independent check of the exit values and the mate predicate in KRvKR, with python-chess as a separate move generator.
++# states file record: sq[0..3] = wK, bK, wR, bR; side (0 white to move); kind, level, flags (1 win exit, 2 draw exit, 4 lose exit, 8 has moves, 16 in check)
++import sys, json, numpy as np, chess
++from multiprocessing import Pool
++PATH = sys.argv[1]
++R = np.fromfile(PATH, dtype=np.uint8).reshape(-1, 12)
++
++def child_is_draw(b):
++    # lone king to move: draw if stalemate or the rook can be captured; otherwise lost (mate included)
++    mv = list(b.legal_moves)
++    if not mv:
++        return not b.is_check()
++    return any(b.is_capture(m) for m in mv)
++
++def work(rng):
++    lo, hi = rng
++    c = dict(n=0, invalid=0, mv_bad=0, chk_bad=0, win_bad=0, draw_bad=0, lose_bad=0, caps=0, mates=0, stale=0,
++             mate_kind_bad=0, win_exit_states=0, draw_exit_states=0)
++    for i in range(lo, hi):
++        r = R[i]
++        b = chess.Board(None)
++        b.set_piece_at(int(r[0]), chess.Piece(chess.KING, chess.WHITE))
++        b.set_piece_at(int(r[1]), chess.Piece(chess.KING, chess.BLACK))
++        b.set_piece_at(int(r[2]), chess.Piece(chess.ROOK, chess.WHITE))
++        b.set_piece_at(int(r[3]), chess.Piece(chess.ROOK, chess.BLACK))
++        b.turn = chess.WHITE if r[6] == 0 else chess.BLACK
++        c['n'] += 1
++        if not b.is_valid():
++            c['invalid'] += 1; continue
++        f = int(r[10])
++        mv = list(b.legal_moves)
++        if bool(mv) != bool(f & 8): c['mv_bad'] += 1
++        if b.is_check() != bool(f & 16): c['chk_bad'] += 1
++        if not mv:
++            if b.is_check(): c['mates'] += 1
++            else: c['stale'] += 1
++            if b.is_check() != (r[7] == 2 and (int(r[8]) | int(r[9]) << 8) == 0): c['mate_kind_bad'] += 1
++        caps = [m for m in mv if b.is_capture(m)]
++        c['caps'] += len(caps)
++        win = draw = False
++        for m in caps:
++            b.push(m)
++            if child_is_draw(b): draw = True
++            else: win = True
++            b.pop()
++        if win != bool(f & 1): c['win_bad'] += 1
++        if draw != bool(f & 2): c['draw_bad'] += 1
++        if f & 4: c['lose_bad'] += 1
++        c['win_exit_states'] += win; c['draw_exit_states'] += draw
++    return c
++
++if __name__ == '__main__':
++    N = len(R) if len(sys.argv) < 3 else int(sys.argv[2])
++    ch = 20000
++    rngs = [(a, min(a + ch, N)) for a in range(0, N, ch)]
++    tot = {}
++    with Pool(2) as p:
++        for c in p.imap_unordered(work, rngs):
++            for k, v in c.items(): tot[k] = tot.get(k, 0) + v
++    print(json.dumps(tot))
+diff --git a/scripts/four_men/derive3.py b/scripts/four_men/derive3.py
+new file mode 100644
+index 0000000..c276d40
+--- /dev/null
++++ b/scripts/four_men/derive3.py
+@@ -0,0 +1,73 @@
++# Independent bottom-up derivation of the sentence for a three-man ISB (K+Q v K, K+R v K): bounded optimal play to a checkmate, or to a capture exit whose downstream value is the induced rule; the count restarts at the capture.
++import sys, numpy as np, chess, collections, os
++from array import array
++PT={'q':chess.QUEEN,'r':chess.ROOK}
++def cv(ch):
++    others=[p for p in ch.piece_map().values() if p.piece_type!=chess.KING]
++    if not others: return 'draw'
++    x=others[0]
++    if x.piece_type in (chess.BISHOP,chess.KNIGHT): return 'draw'
++    if x.color==ch.turn: return 'lose'
++    mv=list(ch.legal_moves)
++    if not mv: return 'win' if ch.is_check() else 'draw'
++    if any(ch.is_capture(m) for m in mv): return 'draw'
++    return 'win'
++def run(name,w):
++    R=np.fromfile(os.environ['SZ_STATES']+'/states_%s.bin'%name,dtype=np.uint8).reshape(-1,12)
++    ids={}; fens=[];
++    def get(b):
++        k=(b.board_fen(),b.turn)
++        i=ids.get(k)
++        if i is None:
++            i=len(fens); ids[k]=i; fens.append(b.fen())
++        return i
++    surv={}
++    b=chess.Board(None)
++    for r in R:
++        if r[7]==3: continue
++        b=chess.Board(None)
++        b.set_piece_at(int(r[0]),chess.Piece(chess.KING,chess.WHITE)); b.set_piece_at(int(r[1]),chess.Piece(chess.KING,chess.BLACK))
++        b.set_piece_at(int(r[2]),chess.Piece(PT[w],chess.WHITE)); b.turn=chess.WHITE if r[6]==0 else chess.BLACK
++        if not b.is_valid(): continue
++        surv[get(b)]=(int(r[7]),int(r[8])|int(r[9])<<8)
++    info=[]   # per id: (hasmoves,check,win,draw,lose,ins array)
++    i=0
++    bb=chess.Board(None)
++    while i<len(fens):
++        bb.set_fen(fens[i]); mv=list(bb.legal_moves); win=draw=lose=False; ins=array('i')
++        for m in mv:
++            if bb.is_capture(m):
++                bb.push(m); v=cv(bb); bb.pop()
++                if v=='win': win=True
++                elif v=='draw': draw=True
++                else: lose=True
++            else:
++                bb.push(m); ins.append(get(bb)); bb.pop()
++        info.append((bool(mv),bb.is_check(),win,draw,lose,ins)); i+=1
++    N=len(fens)
++    kind=np.zeros(N,dtype=np.int8); lvl=np.zeros(N,dtype=np.int32)   # kind 0 unresolved, 1 win, 2 loss
++    for i,(hm,chk,win,draw,lose,ins) in enumerate(info):
++        if not hm and chk: kind[i]=2; lvl[i]=0
++    level=0
++    while True:
++        level+=1; newW=[];newL=[]
++        for i,(hm,chk,win,draw,lose,ins) in enumerate(info):
++            if kind[i]: continue
++            if level==1 and win: newW.append(i); continue
++            for c in ins:
++                if kind[c]==2 and lvl[c]==level-1: newW.append(i); break
++        wset=set(newW)
++        for i,(hm,chk,win,draw,lose,ins) in enumerate(info):
++            if kind[i] or i in wset or level==1: continue
++            if not hm or win or draw or lose: continue
++            ok=True; mx=-1
++            for c in ins:
++                if kind[c]!=1: ok=False; break
++                mx=max(mx,lvl[c])
++            if ok and mx==level-1: newL.append(i)
++        if not newW and not newL: break
++        for i in newW: kind[i]=1; lvl[i]=level
++        for i in newL: kind[i]=2; lvl[i]=level
++    bad=sum(1 for i,(kk,ll) in surv.items() if (kind[i],lvl[i])!=(kk,ll if kk else 0))
++    print(name,'unfolded states',N,'survey folded states compared',len(surv),'differences',bad,'derived k',int(lvl[kind>0].max()),'wins',int((kind==1).sum()),'losses',int((kind==2).sum()),flush=True)
++run(sys.argv[1],sys.argv[2])
+diff --git a/scripts/four_men/r1_check.py b/scripts/four_men/r1_check.py
+new file mode 100644
+index 0000000..4f8ab43
+--- /dev/null
++++ b/scripts/four_men/r1_check.py
+@@ -0,0 +1,48 @@
++# One-ply description of the draw set for ISBs of the form K+men v K: tested against the survey's classification.
++import sys, json, numpy as np, chess, os
++from multiprocessing import Pool
++PT={'q':chess.QUEEN,'r':chess.ROOK,'b':chess.BISHOP,'n':chess.KNIGHT}
++HEAVY=(chess.QUEEN,chess.ROOK)
++def predict(b):
++    # returns 0 draw, 1 win for mover, 2 loss for mover
++    strong_to_move = any(p.piece_type!=chess.KING and p.color==b.turn for p in b.piece_map().values())
++    mv=list(b.legal_moves)
++    if not mv: return 2 if b.is_check() else 0
++    if strong_to_move: return 1
++    for m in mv:
++        if b.is_capture(m):
++            rest=[p for sq,p in b.piece_map().items() if p.piece_type!=chess.KING and sq!=m.to_square]
++            if not any(p.piece_type in HEAVY for p in rest): return 0     # the remaining men cannot win with the other side to move
++    return 2
++def work(args):
++    name,idxs=args
++    w=name.split('v')[0][1:]
++    R=np.fromfile(os.environ['SZ_STATES']+'/states_%s.bin'%name,dtype=np.uint8).reshape(-1,12)
++    c=dict(n=0,bad=0,draw_pred_wrong=0,nd_pred_wrong=0)
++    for i in idxs:
++        r=R[i]
++        if r[7]==3: continue
++        b=chess.Board(None)
++        b.set_piece_at(int(r[0]),chess.Piece(chess.KING,chess.WHITE)); b.set_piece_at(int(r[1]),chess.Piece(chess.KING,chess.BLACK))
++        for j,ch in enumerate(w): b.set_piece_at(int(r[2+j]),chess.Piece(PT[ch],chess.WHITE))
++        b.turn=chess.WHITE if r[6]==0 else chess.BLACK
++        if not b.is_valid(): continue
++        c['n']+=1
++        p=predict(b)
++        if p!=int(r[7]):
++            c['bad']+=1
++            if p==0: c['draw_pred_wrong']+=1
++            else: c['nd_pred_wrong']+=1
++    return name,c
++if __name__=='__main__':
++    names=sys.argv[1:]; jobs=[]
++    for nm in names:
++        n=len(np.fromfile(os.environ['SZ_STATES']+'/states_%s.bin'%nm,dtype=np.uint8))//12
++        idx=np.arange(5,n,8) if n>100000 else np.arange(0,n)
++        for a in range(0,len(idx),20000): jobs.append((nm,idx[a:a+20000]))
++    tot={}
++    with Pool(2) as p:
++        for nm,c in p.imap_unordered(work,jobs):
++            d=tot.setdefault(nm,{})
++            for k,v in c.items(): d[k]=d.get(k,0)+v
++    for nm in names: print(json.dumps(dict(isb=nm,**tot[nm])),flush=True)
+diff --git a/scripts/four_men/rule_check.py b/scripts/four_men/rule_check.py
+new file mode 100644
+index 0000000..9532274
+--- /dev/null
++++ b/scripts/four_men/rule_check.py
+@@ -0,0 +1,64 @@
++# The exit value rule induced from the downstream sentences, with no table: children of any ISB up to four men are KvK, or K+x v K.
++# value of a capture for the capturer: 'win','draw','lose'
++import sys, json, numpy as np, chess, glob, os, time
++from multiprocessing import Pool
++STRIDE=8
++PT={'q':chess.QUEEN,'r':chess.ROOK,'b':chess.BISHOP,'n':chess.KNIGHT}
++def parse(name):
++    a,b=name.split('v'); return a[1:],b[1:]
++def child_value_for_capturer(ch):
++    # ch: board after the capture; mover = the other side
++    pm=ch.piece_map()
++    others=[p for p in pm.values() if p.piece_type!=chess.KING]
++    if not others: return 'draw'                       # KvK
++    assert len(others)==1, 'child with more than one man'
++    x=others[0]
++    if x.piece_type in (chess.BISHOP,chess.KNIGHT): return 'draw'     # K+minor v K
++    mover=ch.turn
++    if x.color==mover:                                  # strong side to move: won for it
++        return 'lose'
++    mv=list(ch.legal_moves)                             # lone king to move
++    if not mv: return 'win' if ch.is_check() else 'draw'
++    if any(ch.is_capture(m) for m in mv): return 'draw'
++    return 'win'
++def work(args):
++    name,idxs=args
++    R=np.fromfile(os.environ['SZ_STATES']+'/states_%s.bin'%name,dtype=np.uint8).reshape(-1,12)
++    w,bk=parse(name)
++    c=dict(n=0,caps=0,win_bad=0,draw_bad=0,lose_bad=0)
++    for i in idxs:
++        r=R[i]
++        if r[7]==3: continue
++        b=chess.Board(None)
++        b.set_piece_at(int(r[0]),chess.Piece(chess.KING,chess.WHITE)); b.set_piece_at(int(r[1]),chess.Piece(chess.KING,chess.BLACK))
++        j=2
++        for ch in w: b.set_piece_at(int(r[j]),chess.Piece(PT[ch],chess.WHITE)); j+=1
++        for ch in bk: b.set_piece_at(int(r[j]),chess.Piece(PT[ch],chess.BLACK)); j+=1
++        b.turn=chess.WHITE if r[6]==0 else chess.BLACK
++        if not b.is_valid(): continue
++        c['n']+=1
++        f=int(r[10]); win=draw=lose=False
++        for m in b.legal_moves:
++            if not b.is_capture(m): continue
++            c['caps']+=1
++            b.push(m); v=child_value_for_capturer(b); b.pop()
++            if v=='win': win=True
++            elif v=='draw': draw=True
++            else: lose=True
++        if win!=bool(f&1): c['win_bad']+=1
++        if draw!=bool(f&2): c['draw_bad']+=1
++        if lose!=bool(f&4): c['lose_bad']+=1
++    return name,c
++if __name__=='__main__':
++    names=sys.argv[1:] or [os.path.basename(p)[7:-4] for p in sorted(glob.glob(os.environ['SZ_STATES']+'/states_*.bin'))]
++    jobs=[]
++    for nm in names:
++        n=len(np.fromfile(os.environ['SZ_STATES']+'/states_%s.bin'%nm,dtype=np.uint8))//12
++        idx=np.arange(1,n,STRIDE)   # a different stride offset from the Syzygy sample
++        for a in range(0,len(idx),20000): jobs.append((nm,idx[a:a+20000]))
++    tot={}
++    with Pool(2) as p:
++        for nm,c in p.imap_unordered(work,jobs):
++            d=tot.setdefault(nm,{})
++            for k_,v in c.items(): d[k_]=d.get(k_,0)+v
++    for nm in names: print(json.dumps(dict(isb=nm,**tot[nm])),flush=True)
+diff --git a/scripts/four_men/run_pawnless.sh b/scripts/four_men/run_pawnless.sh
+new file mode 100755
+index 0000000..cd372af
+--- /dev/null
++++ b/scripts/four_men/run_pawnless.sh
+@@ -0,0 +1,8 @@
++#!/bin/sh
++# Surveys the 25 pawnless ISBs of up to four men with flood_p (the same values as flood2.cpp) into <outdir>.
++# Usage: run_pawnless.sh <flood_p binary> <outdir>
++set -e
++BIN=$1; OUT=$2; mkdir -p "$OUT"
++for n in kvk kbvk knvk kqvk krvk kbvkb knvkb knvkn knnvk kbbvk kbnvk kqbvk kqnvk kqqvk kqrvk kqvkb kqvkn kqvkq krbvk krnvk krrvk krvkb krvkn krvkq krvkr; do
++  "$BIN" "$n" "$OUT" all > /dev/null 2>&1
++done
+diff --git a/scripts/four_men/syz_check.py b/scripts/four_men/syz_check.py
+new file mode 100644
+index 0000000..f5e5485
+--- /dev/null
++++ b/scripts/four_men/syz_check.py
+@@ -0,0 +1,77 @@
++# Independent check over every ISB up to four men: survey classification and exit flags against Syzygy WDL (strided sample + every deep-tail state).
++import sys, json, numpy as np, chess, chess.syzygy, glob, os, time
++from multiprocessing import Pool
++STRIDE=8
++PT={'q':chess.QUEEN,'r':chess.ROOK,'b':chess.BISHOP,'n':chess.KNIGHT}
++def parse(name):
++    a,b=name.split('v'); return a[1:],b[1:]
++def child_w(tb,b):
++    # value for the side to move in the child
++    if len(b.piece_map())<=2: return 0
++    mv=None
++    try: return tb.probe_wdl(b)
++    except Exception as e:
++        return 99
++def work(args):
++    name,idxs=args
++    R=np.fromfile(os.environ['SZ_STATES']+'/states_%s.bin'%name,dtype=np.uint8).reshape(-1,12)
++    w,bk=parse(name)
++    tb=chess.syzygy.open_tablebase(os.environ['SZ_REF'])
++    c=dict(n=0,invalid=0,cls_bad=0,sign_bad=0,cursed=0,nodata=0,win_bad=0,draw_bad=0,lose_bad=0,mv_bad=0,chk_bad=0,caps=0,child_missing=0,child_cursed=0)
++    for i in idxs:
++        r=R[i]
++        if r[7]==3: continue
++        b=chess.Board(None)
++        b.set_piece_at(int(r[0]),chess.Piece(chess.KING,chess.WHITE)); b.set_piece_at(int(r[1]),chess.Piece(chess.KING,chess.BLACK))
++        j=2
++        for ch in w: b.set_piece_at(int(r[j]),chess.Piece(PT[ch],chess.WHITE)); j+=1
++        for ch in bk: b.set_piece_at(int(r[j]),chess.Piece(PT[ch],chess.BLACK)); j+=1
++        b.turn=chess.WHITE if r[6]==0 else chess.BLACK
++        c['n']+=1
++        if not b.is_valid(): c['invalid']+=1; continue
++        f=int(r[10]); mv=list(b.legal_moves)
++        if bool(mv)!=bool(f&8): c['mv_bad']+=1
++        if b.is_check()!=bool(f&16): c['chk_bad']+=1
++        win=draw=lose=False
++        for m in mv:
++            if not b.is_capture(m): continue
++            c['caps']+=1
++            b.push(m); v=child_w(tb,b); b.pop()
++            if v==99: c['child_missing']+=1; continue
++            if abs(v)==1: c['child_cursed']+=1
++            if v<0 and abs(v)==2 or (v==0): pass
++            if v<=-1: win=True
++            elif v>=1: lose=True
++            else: draw=True
++        if win!=bool(f&1): c['win_bad']+=1
++        if draw!=bool(f&2): c['draw_bad']+=1
++        if lose!=bool(f&4): c['lose_bad']+=1
++        if len(b.piece_map())<=2: s=0
++        else:
++            try: s=tb.probe_wdl(b)
++            except Exception: c['nodata']+=1; continue
++        if abs(s)==1: c['cursed']+=1
++        sn=r[7]!=0
++        if (s!=0)!=sn: c['cls_bad']+=1
++        elif sn and ((s>0)!=(r[7]==1)): c['sign_bad']+=1
++    return name,c
++if __name__=='__main__':
++    names=sys.argv[1:] or [os.path.basename(p)[7:-4] for p in sorted(glob.glob(os.environ['SZ_STATES']+'/states_*.bin'))]
++    jobs=[]
++    for nm in names:
++        R=np.fromfile(os.environ['SZ_STATES']+'/states_%s.bin'%nm,dtype=np.uint8).reshape(-1,12)
++        lvl=R[:,8].astype(np.int32)|(R[:,9].astype(np.int32)<<8)
++        nd=(R[:,7]!=3)&(R[:,7]!=0)
++        k=int(lvl[nd].max()) if nd.any() else 0
++        idx=set(np.arange(3,len(R),STRIDE).tolist())
++        if k>=3: idx|=set(np.nonzero(nd&(lvl>=k-2))[0].tolist())
++        idx=np.array(sorted(idx))
++        for a in range(0,len(idx),20000): jobs.append((nm,idx[a:a+20000]))
++    tot={}
++    t=time.time()
++    with Pool(2) as p:
++        for nm,c in p.imap_unordered(work,jobs):
++            d=tot.setdefault(nm,{})
++            for k_,v in c.items(): d[k_]=d.get(k_,0)+v
++    for nm in names: print(json.dumps(dict(isb=nm,**tot[nm])),flush=True)
++    print('seconds',round(time.time()-t),flush=True)
+diff --git a/scripts/four_men/table.py b/scripts/four_men/table.py
+new file mode 100644
+index 0000000..56ebcc3
+--- /dev/null
++++ b/scripts/four_men/table.py
+@@ -0,0 +1,20 @@
++import numpy as np, json, glob, os
++rows=[]
++for p in sorted(glob.glob(os.environ['SZ_STATES']+'/states_*.bin')):
++    name=os.path.basename(p)[7:-4]
++    R=np.fromfile(p,dtype=np.uint8).reshape(-1,12)
++    kind=R[:,7]; fl=R[:,10]
++    ok=kind!=3
++    lvl=R[:,8].astype(np.int32)|(R[:,9].astype(np.int32)<<8)
++    nd=ok&(kind!=0)
++    n=int(ok.sum()); win=int((kind==1).sum()); loss=int((kind==2).sum()); draw=int((kind==0).sum())
++    k=int(lvl[nd].max()) if nd.any() else 0
++    stale=int((ok&((fl&8)==0)&((fl&16)==0)).sum()); mate=int((ok&((fl&8)==0)&((fl&16)!=0)).sum())
++    stale_draw=int((ok&(kind==0)&((fl&8)==0)&((fl&16)==0)).sum())
++    # misclassified (non-draw read as draw) if the sentence used depth j
++    ds=sorted(set([0,1,2,3,4,5,6,7,8,10,12,16,20,24,32,40,48,56,64]+[max(k-1,0),k]))
++    mis={j:int((nd&(lvl>j)).sum()) for j in ds if j<=k}
++    # at depth k-1 and k-2 etc
++    rows.append(dict(isb=name,states=n,win=win,loss=loss,draw=draw,k=k,mates=mate,stale=stale,stale_draw=stale_draw,at_k=int((nd&(lvl==k)).sum()),mis=mis))
++    print(name,n,win,loss,draw,'k',k,'at_k',rows[-1]['at_k'],'stale',stale,'stale_in_draw',stale_draw,flush=True)
++json.dump(rows,open(os.environ.get('SZ_OUT','.')+'/table.json','w'))
+diff --git a/scripts/survey_pawns/flood_p.cpp b/scripts/survey_pawns/flood_p.cpp
+new file mode 100644
+index 0000000..26a008a
+--- /dev/null
++++ b/scripts/survey_pawns/flood_p.cpp
+@@ -0,0 +1,614 @@
++// The survey of flood2.cpp (the counter-free level flood over an ISB's board states), extended to boundaries with pawns.
++// Tooling, not part of any program document. Same rules as the pawnless survey: the board states of an ISB with either side to move;
++// every legal move is inside the ISB, an exit to another ISB, or there is none (mate, stalemate); levels are found back to front from
++// the exits; what is never reached is unresolved, which is a draw.
++// What is added: an ISB is also its pawn squares and en passant. Every pawn move (step, double step, capture, promotion, en passant)
++// is an exit. In an en passant ISB every move is an exit, since any move ends the condition (landscape section 2, item 8).
++// The ISBs are folded by the left-right mirror and, where both sides have pawns, by the exchange of the sides.
++//
++//   g++ -O2 -std=c++17 flood_p.cpp -o flood_p -I..          (naming.h is in scripts/)
++//   ./flood_p NAME OUTDIR     one boundary by name, e.g. "kpvk wpa2", or a pawnless one such as "krvkr"
++//   ./flood_p three OUTDIR    every boundary with a pawn and at most three men
++//   ./flood_p four OUTDIR     every boundary with a pawn and at most four men (children are surveyed on the way, in memory)
++//   ./flood_p NAME OUTDIR all also writes states_<name>.bin for the pawnless ISBs that are surveyed
++// Writes OUTDIR/states_<name>.bin for every ISB with a pawn (12 bytes a board state: squares[0..5], side, kind, level lo, level hi, flags).
++#include <algorithm>
++#include <array>
++#include <chrono>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <fstream>
++#include <map>
++#include <memory>
++#include <set>
++#include <string>
++#include <tuple>
++#include <vector>
++#include <sys/stat.h>
++
++#include "naming.h"
++using priors::Spec;
++using priors::Numbers;
++
++namespace {
++
++enum Kind : uint8_t { NONE = 0, K, Q, R, B, N, PW };
++const char* KINDS = "qrbn";
++
++struct Board {
++    uint8_t pc[64];
++    uint8_t col[64];
++    int     ksq[2];
++};
++
++const int KDIR[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
++const int NDIR[8][2] = {{1, 2}, {2, 1}, {-1, 2}, {-2, 1}, {1, -2}, {2, -1}, {-1, -2}, {-2, -1}};
++
++inline bool on(int f, int r) { return f >= 0 && f < 8 && r >= 0 && r < 8; }
++
++bool attacked(const Board& b, int sq, int by) {
++    const int f = sq & 7, r = sq >> 3;
++    for (auto& d : KDIR)
++    {
++        int ff = f + d[0], rr = r + d[1];
++        if (on(ff, rr))
++        {
++            int s = rr * 8 + ff;
++            if (b.pc[s] == K && b.col[s] == by)
++                return true;
++        }
++    }
++    for (auto& d : NDIR)
++    {
++        int ff = f + d[0], rr = r + d[1];
++        if (on(ff, rr))
++        {
++            int s = rr * 8 + ff;
++            if (b.pc[s] == N && b.col[s] == by)
++                return true;
++        }
++    }
++    {   // a pawn of colour `by` attacks upward if white, downward if black
++        const int pr = by == 0 ? r - 1 : r + 1;
++        for (int df = -1; df <= 1; df += 2)
++        {
++            const int ff = f + df;
++            if (on(ff, pr))
++            {
++                int s = pr * 8 + ff;
++                if (b.pc[s] == PW && b.col[s] == by)
++                    return true;
++            }
++        }
++    }
++    for (int i = 0; i < 8; ++i)
++    {
++        const bool diag = i >= 4;
++        int        ff = f + KDIR[i][0], rr = r + KDIR[i][1];
++        while (on(ff, rr))
++        {
++            int s = rr * 8 + ff;
++            if (b.pc[s])
++            {
++                if (b.col[s] == by && (b.pc[s] == Q || (diag ? b.pc[s] == B : b.pc[s] == R)))
++                    return true;
++                break;
++            }
++            ff += KDIR[i][0];
++            rr += KDIR[i][1];
++        }
++    }
++    return false;
++}
++
++struct Move {
++    int8_t  from, to;
++    int8_t  capsq;     // square of the captured man, -1 none
++    uint8_t captured;  // kind or 0
++    uint8_t promo;     // kind promoted to, or 0
++    uint8_t flags;     // 1 pawn move, 2 double step, 4 en passant capture
++};
++
++// legal moves of `side`. epPawn: square of the pawn that has just stepped two (or -1), epTarget: the square it passed over.
++int legal_moves(Board& b, int side, Move* out, int epPawn, int epTarget) {
++    int n = 0;
++    auto legal = [&](int from, int to, int capsq) {
++        const uint8_t mk = b.pc[from];
++        const uint8_t tpc = b.pc[to], tcol = b.col[to];
++        uint8_t cpc = 0, ccol = 0;
++        const int sk = b.ksq[side];
++        if (capsq >= 0 && capsq != to) { cpc = b.pc[capsq]; ccol = b.col[capsq]; b.pc[capsq] = 0; }
++        b.pc[to] = mk; b.col[to] = side; b.pc[from] = 0;
++        if (mk == K) b.ksq[side] = to;
++        const bool ok = !attacked(b, b.ksq[side], 1 - side);
++        b.pc[from] = mk; b.col[from] = side; b.pc[to] = tpc; b.col[to] = tcol; b.ksq[side] = sk;
++        if (capsq >= 0 && capsq != to) { b.pc[capsq] = cpc; b.col[capsq] = ccol; }
++        return ok;
++    };
++    for (int from = 0; from < 64; ++from)
++    {
++        if (!b.pc[from] || b.col[from] != side)
++            continue;
++        const int kind = b.pc[from], f = from & 7, r = from >> 3;
++        if (kind == PW)
++        {
++            const int dir = side == 0 ? 1 : -1, startR = side == 0 ? 1 : 6, lastR = side == 0 ? 7 : 0;
++            const int nr = r + dir;
++            auto addp = [&](int to, int capsq, uint8_t captured, uint8_t fl) {
++                if (!legal(from, to, capsq)) return;
++                if ((to >> 3) == lastR)
++                    for (int pk = Q; pk <= N; ++pk)
++                        out[n++] = Move{int8_t(from), int8_t(to), int8_t(capsq), captured, uint8_t(pk), uint8_t(fl | 1)};
++                else
++                    out[n++] = Move{int8_t(from), int8_t(to), int8_t(capsq), captured, 0, uint8_t(fl | 1)};
++            };
++            const int to1 = nr * 8 + f;
++            if (!b.pc[to1])
++            {
++                addp(to1, -1, 0, 0);
++                if (r == startR)
++                {
++                    const int to2 = (nr + dir) * 8 + f;
++                    if (!b.pc[to2]) addp(to2, -1, 0, 2);
++                }
++            }
++            for (int df = -1; df <= 1; df += 2)
++            {
++                const int ff = f + df;
++                if (!on(ff, nr)) continue;
++                const int t = nr * 8 + ff;
++                if (b.pc[t] && b.col[t] != side)
++                    addp(t, t, b.pc[t], 0);
++                else if (!b.pc[t] && epPawn >= 0 && t == epTarget && b.pc[epPawn] == PW && b.col[epPawn] != side)
++                    addp(t, epPawn, PW, 4);
++            }
++            continue;
++        }
++        auto add = [&](int to) {
++            if (b.pc[to] && b.col[to] == side)
++                return false;
++            const uint8_t cap = b.pc[to];
++            if (legal(from, to, -1))
++                out[n++] = Move{int8_t(from), int8_t(to), int8_t(cap ? to : -1), cap, 0, 0};
++            return cap == 0;
++        };
++        if (kind == K || kind == N)
++        {
++            auto& D = kind == K ? KDIR : NDIR;
++            for (auto& d : D)
++            {
++                int ff = f + d[0], rr = r + d[1];
++                if (on(ff, rr))
++                    add(rr * 8 + ff);
++            }
++        }
++        else
++        {
++            const int lo = kind == B ? 4 : 0, hi = kind == R ? 4 : 8;
++            for (int i = lo; i < hi; ++i)
++            {
++                int ff = f + KDIR[i][0], rr = r + KDIR[i][1];
++                while (on(ff, rr))
++                {
++                    if (!add(rr * 8 + ff))
++                        break;
++                    ff += KDIR[i][0];
++                    rr += KDIR[i][1];
++                }
++            }
++        }
++    }
++    return n;
++}
++
++int kind_of(char c) { return c == 'q' ? Q : c == 'r' ? R : c == 'b' ? B : N; }
++int kidx(char c) { return int(std::strchr(KINDS, c) - KINDS); }
++
++// ---- the men of a board state, as a whole, so that a move can be applied and the child named ------------------------
++struct Men {
++    int wk, bk;
++    std::vector<std::pair<char, int>> wm, bm;  // free men: letter, square
++    std::vector<int> wp, bp;                   // pawn squares
++    int ep = -1;
++};
++
++typedef std::tuple<int, std::string, int, std::vector<int>, std::string, std::vector<int>, int> Key;
++
++struct Oriented {
++    Spec spec;
++    int  sq[8];
++    bool swapped;
++};
++
++Key key_of(const Spec& s) {
++    return Key(int(s.w.size() + s.wp.size()), s.w, int(s.wp.size()), s.wp, s.b, s.bp, s.ep);
++}
++
++// the orientation of the boundary that is surveyed: the colour exchange (board turned over) and the left and right mirror
++Oriented orient(const Men& m0) {
++    Oriented best{}; bool have = false; Key bestKey;
++    for (int variant = 0; variant < 4; ++variant)
++    {
++        const bool sw = variant & 1, mi = variant & 2;
++        Men m = m0;
++        if (sw)
++        {
++            Men t;
++            t.wk = m.bk ^ 56; t.bk = m.wk ^ 56;
++            for (auto& x : m.bm) t.wm.push_back({x.first, x.second ^ 56});
++            for (auto& x : m.wm) t.bm.push_back({x.first, x.second ^ 56});
++            for (int s : m.bp) t.wp.push_back(s ^ 56);
++            for (int s : m.wp) t.bp.push_back(s ^ 56);
++            t.ep = m.ep >= 0 ? (m.ep ^ 56) : -1;
++            m = t;
++        }
++        if (mi)
++        {
++            m.wk ^= 7; m.bk ^= 7;
++            for (auto& x : m.wm) x.second ^= 7;
++            for (auto& x : m.bm) x.second ^= 7;
++            for (int& s : m.wp) s ^= 7;
++            for (int& s : m.bp) s ^= 7;
++            if (m.ep >= 0) m.ep ^= 7;
++        }
++        std::stable_sort(m.wm.begin(), m.wm.end(), [](const std::pair<char, int>& a, const std::pair<char, int>& b) { return kidx(a.first) < kidx(b.first); });
++        std::stable_sort(m.bm.begin(), m.bm.end(), [](const std::pair<char, int>& a, const std::pair<char, int>& b) { return kidx(a.first) < kidx(b.first); });
++        std::sort(m.wp.begin(), m.wp.end());
++        std::sort(m.bp.begin(), m.bp.end());
++        Oriented o{};
++        for (auto& x : m.wm) o.spec.w += x.first;
++        for (auto& x : m.bm) o.spec.b += x.first;
++        o.spec.wp = m.wp; o.spec.bp = m.bp; o.spec.ep = m.ep;
++        int k = 0;
++        o.sq[k++] = m.wk; o.sq[k++] = m.bk;
++        for (auto& x : m.wm) o.sq[k++] = x.second;
++        for (auto& x : m.bm) o.sq[k++] = x.second;
++        o.swapped = sw;
++        const Key key = key_of(o.spec);
++        if (!have || key > bestKey) { best = o; bestKey = key; have = true; }
++    }
++    return best;
++}
++
++struct Prior {
++    Spec                     spec;
++    std::unique_ptr<Numbers> num;
++    std::vector<uint8_t>     kind;  // 0 unresolved (a draw), 1 win, 2 loss, for the side to move
++    std::vector<uint8_t>     lvl;
++};
++
++std::map<std::string, std::unique_ptr<Prior>> done;
++std::string outdir;
++bool writeAll = false;
++
++Prior& survey(const Spec& spec);
++
++// board of a number in its ISB; false if not a legal board state of that ISB
++bool board_of(const Prior& P, int n, Board& b, int& side, int* sqs) {
++    int sq[8];
++    P.num->unfold(n, sq, side);
++    const int men = P.num->free_men();
++    uint64_t  seen = 0;
++    for (int s : P.spec.wp) seen |= 1ULL << s;
++    for (int s : P.spec.bp) seen |= 1ULL << s;
++    for (int i = 0; i < men; ++i)
++    {
++        if (seen >> sq[i] & 1)
++            return false;
++        seen |= 1ULL << sq[i];
++    }
++    if (!Numbers::apart(sq[0], sq[1]))
++        return false;
++    if (P.num->number_of(sq, side) != n)
++        return false;
++    std::memset(&b, 0, sizeof b);
++    b.pc[sq[0]] = K; b.col[sq[0]] = 0; b.ksq[0] = sq[0];
++    b.pc[sq[1]] = K; b.col[sq[1]] = 1; b.ksq[1] = sq[1];
++    int i = 2;
++    for (char c : P.spec.w) { b.pc[sq[i]] = kind_of(c); b.col[sq[i]] = 0; ++i; }
++    for (char c : P.spec.b) { b.pc[sq[i]] = kind_of(c); b.col[sq[i]] = 1; ++i; }
++    for (int s : P.spec.wp) { b.pc[s] = PW; b.col[s] = 0; }
++    for (int s : P.spec.bp) { b.pc[s] = PW; b.col[s] = 1; }
++    if (P.spec.ep >= 0)
++    {   // the pawn that has just stepped two, the square it passed over and the square it came from are empty of other men
++        const int stepper = (P.spec.ep >> 3) == 3 ? 0 : 1;
++        if (side != 1 - stepper)
++            return false;
++        const int passed = P.spec.ep + (stepper == 0 ? -8 : 8), origin = P.spec.ep + (stepper == 0 ? -16 : 16);
++        if (b.pc[passed] || b.pc[origin])
++            return false;
++    }
++    if (attacked(b, b.ksq[1 - side], side))
++        return false;
++    for (int j = 0; j < men; ++j)
++        sqs[j] = sq[j];
++    return true;
++}
++
++Men men_of(const Spec& s, const int* sqs) {
++    Men m;
++    m.wk = sqs[0]; m.bk = sqs[1];
++    int i = 2;
++    for (char c : s.w) m.wm.push_back({c, sqs[i++]});
++    for (char c : s.b) m.bm.push_back({c, sqs[i++]});
++    m.wp = s.wp; m.bp = s.bp; m.ep = -1;
++    return m;
++}
++
++// The value, for the side that has moved, of the board after the move m: +1 the child's side to move wins, 0 draw, -1 loses.
++// Also tells whether the move leaves the ISB.
++int exit_value(const Spec& spec, const int* sqs, int side, const Move& m) {
++    Men x = men_of(spec, sqs);
++    auto& own_m = side == 0 ? x.wm : x.bm;
++    auto& opp_m = side == 0 ? x.bm : x.wm;
++    auto& own_p = side == 0 ? x.wp : x.bp;
++    auto& opp_p = side == 0 ? x.bp : x.wp;
++    // captured man leaves
++    if (m.capsq >= 0)
++    {
++        bool gone = false;
++        for (size_t i = 0; i < opp_m.size() && !gone; ++i)
++            if (opp_m[i].second == m.capsq) { opp_m.erase(opp_m.begin() + i); gone = true; }
++        for (size_t i = 0; i < opp_p.size() && !gone; ++i)
++            if (opp_p[i] == m.capsq) { opp_p.erase(opp_p.begin() + i); gone = true; }
++    }
++    // the mover
++    int& own_k = side == 0 ? x.wk : x.bk;
++    if (own_k == m.from) own_k = m.to;
++    else
++    {
++        bool moved = false;
++        for (auto& e : own_m) if (e.second == m.from && !moved) { e.second = m.to; moved = true; }
++        for (size_t i = 0; i < own_p.size() && !moved; ++i)
++            if (own_p[i] == m.from)
++            {
++                moved = true;
++                if (m.promo)
++                {
++                    own_p.erase(own_p.begin() + i);
++                    own_m.push_back({KINDS[m.promo - Q], m.to});
++                }
++                else
++                {
++                    own_p[i] = m.to;
++                    if (m.flags & 2)
++                    {   // a double step leaves en passant if an enemy pawn stands beside the square reached
++                        const int f = m.to & 7, r = m.to >> 3;
++                        for (int df = -1; df <= 1; df += 2)
++                            if (f + df >= 0 && f + df < 8)
++                                for (int s : opp_p)
++                                    if (s == r * 8 + f + df) x.ep = m.to;
++                    }
++                }
++            }
++    }
++    Oriented o = orient(x);
++    Prior& C = survey(o.spec);
++    int stm = 1 - side;
++    if (o.swapped) stm = 1 - stm;
++    const int n = C.num->number_of(o.sq, stm);
++    return C.kind[n] == 0 ? 0 : (C.kind[n] == 1 ? 1 : -1);
++}
++
++Prior& survey(const Spec& spec) {
++    const std::string name = spec.name();
++    auto it = done.find(name);
++    if (it != done.end())
++        return *it->second;
++    const auto t0 = std::chrono::steady_clock::now();
++    std::unique_ptr<Prior> P(new Prior());
++    P->spec = spec;
++    P->num.reset(new Numbers(spec));
++    const int size = P->num->size();
++    P->kind.assign(size, 0);
++    P->lvl.assign(size, 0);
++
++    std::vector<int32_t> valid;
++    std::vector<uint32_t> start;
++    std::vector<int32_t>  succ;
++    std::vector<uint8_t>  flag;
++    std::vector<int32_t>  pos(size, -1);
++    uint64_t exits = 0, moves = 0, capStates = 0;
++    const int epPawn = spec.ep, epTarget = spec.ep < 0 ? -1 : spec.ep + (((spec.ep >> 3) == 3) ? -8 : 8);
++    {
++        Board b; int side; int sqs[8]; Move ml[256];
++        for (int n = 0; n < size; ++n)
++        {
++            if (!board_of(*P, n, b, side, sqs))
++                continue;
++            pos[n] = int(valid.size());
++            valid.push_back(n);
++        }
++        start.assign(valid.size() + 1, 0);
++        flag.assign(valid.size(), 0);
++        for (size_t v = 0; v < valid.size(); ++v)
++        {
++            board_of(*P, valid[v], b, side, sqs);
++            const int cnt = legal_moves(b, side, ml, epPawn, epTarget);
++            moves += cnt;
++            uint8_t f = cnt ? 8 : 0;
++            if (attacked(b, b.ksq[side], 1 - side)) f |= 16;
++            bool anyExit = false;
++            for (int k = 0; k < cnt; ++k)
++            {
++                const Move& m = ml[k];
++                const bool leaves = m.captured || (m.flags & 1) || spec.ep >= 0;
++                if (leaves)
++                {
++                    ++exits; anyExit = true;
++                    int ev;
++                    if (spec.ep >= 0 && !m.captured && !(m.flags & 1))
++                    {   // a move that only ends the en passant condition: the same boundary without it
++                        Men x = men_of(spec, sqs);
++                        int& own_k = side == 0 ? x.wk : x.bk;
++                        auto& own_m = side == 0 ? x.wm : x.bm;
++                        if (own_k == m.from) own_k = m.to;
++                        else for (auto& e : own_m) if (e.second == m.from) { e.second = m.to; break; }
++                        Oriented o = orient(x);
++                        Prior& C = survey(o.spec);
++                        int stm = 1 - side; if (o.swapped) stm = 1 - stm;
++                        const int nn = C.num->number_of(o.sq, stm);
++                        ev = C.kind[nn] == 0 ? 0 : (C.kind[nn] == 1 ? 1 : -1);
++                    }
++                    else
++                        ev = exit_value(P->spec, sqs, side, m);
++                    f |= ev < 0 ? 1 : ev == 0 ? 2 : 4;
++                }
++                else
++                {
++                    int sq3[8];
++                    const int men = P->num->free_men();
++                    for (int i = 0; i < men; ++i)
++                        sq3[i] = sqs[i] == m.from ? m.to : sqs[i];
++                    succ.push_back(P->num->number_of(sq3, 1 - side));
++                }
++            }
++            if (anyExit) ++capStates;
++            flag[v] = f;
++            start[v + 1] = uint32_t(succ.size());
++        }
++    }
++
++    std::vector<int32_t> open;
++    uint64_t wins = 0, losses = 0;
++    int      maxLevel = 0;
++    for (size_t v = 0; v < valid.size(); ++v)
++    {
++        if (!(flag[v] & 8))
++        {
++            if (flag[v] & 16) { P->kind[valid[v]] = 2; P->lvl[valid[v]] = 0; ++losses; }
++        }
++        else
++            open.push_back(int(v));
++    }
++    for (int t = 1; !open.empty(); ++t)
++    {
++        std::vector<int32_t> newWin, newLoss, keep;
++        std::vector<uint16_t> lossLvl;
++        for (int v : open)
++        {
++            const uint8_t f = flag[v];
++            bool win = false;
++            if (t == 1 && (f & 1)) win = true;
++            if (!win)
++                for (uint32_t k = start[v]; k < start[v + 1]; ++k)
++                {
++                    const int s = succ[k];
++                    if (P->kind[s] == 2 && P->lvl[s] == t - 1) { win = true; break; }
++                }
++            if (win) { newWin.push_back(v); continue; }
++            if (!(f & 1) && !(f & 2))
++            {
++                bool all = true; int mx = 0;
++                for (uint32_t k = start[v]; k < start[v + 1] && all; ++k)
++                {
++                    const int s = succ[k];
++                    if (P->kind[s] != 1) all = false;
++                    else mx = std::max<int>(mx, P->lvl[s]);
++                }
++                if (all) { newLoss.push_back(v); lossLvl.push_back(uint16_t(1 + mx)); continue; }
++            }
++            keep.push_back(v);
++        }
++        if (newWin.empty() && newLoss.empty())
++            break;
++        for (int v : newWin) { P->kind[valid[v]] = 1; P->lvl[valid[v]] = uint8_t(t); ++wins; }
++        for (size_t i = 0; i < newLoss.size(); ++i)
++        {
++            if (lossLvl[i] > 250) { std::fprintf(stderr, "level overflow\n"); std::exit(2); }
++            P->kind[valid[newLoss[i]]] = 2; P->lvl[valid[newLoss[i]]] = uint8_t(lossLvl[i]); ++losses;
++            maxLevel = std::max<int>(maxLevel, lossLvl[i]);
++        }
++        maxLevel = std::max(maxLevel, t);
++        open.swap(keep);
++    }
++
++    if (spec.pawns() || writeAll)
++    {
++        std::ofstream s(outdir + "/states_" + priors::file_of(name) + ".bin", std::ios::binary);
++        Board b; int side; int sqs[8];
++        for (size_t v = 0; v < valid.size(); ++v)
++        {
++            board_of(*P, valid[v], b, side, sqs);
++            uint8_t rec[12] = {0};
++            for (int i = 0; i < P->num->free_men() && i < 6; ++i) rec[i] = uint8_t(sqs[i]);
++            rec[6] = uint8_t(side); rec[7] = P->kind[valid[v]]; rec[8] = P->lvl[valid[v]]; rec[9] = 0;
++            rec[10] = flag[v]; rec[11] = 0;
++            s.write(reinterpret_cast<char*>(rec), 12);
++        }
++    }
++    const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
++    uint64_t drawn = valid.size() - wins - losses;
++    uint64_t capWin = 0;
++    for (size_t v = 0; v < valid.size(); ++v) { if (flag[v] & 1) ++capWin; }
++    std::printf("{\"isb\":\"%s\",\"numbers\":%d,\"board_states\":%zu,\"moves\":%llu,\"exit_moves\":%llu,\"states_with_an_exit\":%llu,"
++                "\"states_with_a_winning_exit\":%llu,\"wins\":%llu,\"losses\":%llu,\"unresolved_draws\":%llu,\"max_level\":%d,\"seconds\":%.1f}\n",
++                name.c_str(), size, valid.size(), (unsigned long long)moves, (unsigned long long)exits, (unsigned long long)capStates,
++                (unsigned long long)capWin, (unsigned long long)wins, (unsigned long long)losses, (unsigned long long)drawn, maxLevel, sec);
++    std::fflush(stdout);
++    Prior& ref = *P;
++    done[name] = std::move(P);
++    return ref;
++}
++
++Spec canon(Spec s) {
++    // a name given by hand: put it in the orientation that is surveyed
++    int sq[8]; int k = 0;
++    sq[k++] = 4; sq[k++] = 60;
++    for (size_t i = 0; i < s.w.size() + s.b.size(); ++i) sq[k++] = 8 + int(i);
++    Men m = men_of(s, sq);
++    m.ep = s.ep;
++    return orient(m).spec;
++}
++
++}  // namespace
++
++int main(int argc, char** argv) {
++    if (argc < 3) { std::fprintf(stderr, "usage: flood_p NAME|three|four OUTDIR [all]\n"); return 1; }
++    outdir = argv[2];
++    mkdir(outdir.c_str(), 0755);
++    writeAll = argc > 3;
++    const std::string what = argv[1];
++    std::vector<Spec> roots;
++    auto add = [&](Spec s) { roots.push_back(canon(s)); };
++    if (what == "three" || what == "four")
++    {
++        for (int s = 8; s < 56; ++s) { Spec x; x.wp = {s}; add(x); }
++        if (what == "four")
++        {
++            for (int s = 8; s < 56; ++s)
++            {
++                for (char c : std::string(KINDS))
++                {
++                    Spec a; a.w = std::string(1, c); a.wp = {s}; add(a);     // K X P v K
++                    Spec b; b.b = std::string(1, c); b.wp = {s}; add(b);     // K P v K X
++                }
++                for (int t = 8; t < 56; ++t)
++                {
++                    if (t != s) { Spec c; c.wp = {s}; c.bp = {t}; add(c); }                 // K P v K P
++                    if (t > s) { Spec d; d.wp = {s, t}; add(d); }           // K P P v K
++                }
++            }
++        }
++        std::set<std::string> seen; std::vector<Spec> uniq;
++        for (auto& r : roots) if (seen.insert(r.name()).second) uniq.push_back(r);
++        roots = uniq;
++        std::fprintf(stderr, "%zu boundaries to survey\n", roots.size());
++        // children first: fewer men, then the more advanced pawns
++        std::stable_sort(roots.begin(), roots.end(), [](const Spec& a, const Spec& b) {
++            const size_t ma = a.w.size() + a.b.size() + a.wp.size() + a.bp.size(), mb = b.w.size() + b.b.size() + b.wp.size() + b.bp.size();
++            if (ma != mb) return ma < mb;
++            auto adv = [](const Spec& s) { int t = 0; for (int p : s.wp) t += p >> 3; for (int p : s.bp) t += 7 - (p >> 3); return t; };
++            return adv(a) > adv(b);
++        });
++    }
++    else
++    {
++        Spec s = Spec::parse(what);
++        roots.push_back(canon(s));
++    }
++    for (auto& r : roots) survey(r);
++    return 0;
++}
+diff --git a/scripts/survey_pawns/make_pawn_refs.sh b/scripts/survey_pawns/make_pawn_refs.sh
+new file mode 100755
+index 0000000..dad0cbd
+--- /dev/null
++++ b/scripts/survey_pawns/make_pawn_refs.sh
+@@ -0,0 +1,12 @@
++#!/bin/sh
++# Builds Syzygy's pawn generator and writes the WDL reference files (<T>.rtbw) for the listed tables into <refs_dir>.
++# Usage: make_pawn_refs.sh <syzygy_tb_dir> <work_dir> <refs_dir> KPvK KPPvK KPvKP KQPvK KQvKP ...
++# Same Makefile changes as make_refs.sh. The pawnless tables that the pawn ISBs reach by a capture or a promotion
++# (KQvK, KRvKB, ...) are made with make_refs.sh into the same or another directory; the checks read both.
++set -e
++TB=$1; WORK=$2; REFS=$3; shift 3
++mkdir -p "$WORK" "$REFS"; cp -r "$TB/src" "$WORK/src"; cd "$WORK/src"
++sed -i 's/^FLAGS = -DBMI2/FLAGS = -DMAGIC/; s/^FLAGS += -DUSE_ZSTD.*/#&/; s/^LDFLAGS += -lzstd/#&/; s/ -march=native//; s/ -flto=auto//' Makefile
++make rtbgenp
++cd "$REFS"
++for t in "$@"; do "$WORK/src/rtbgenp" -w "$t"; done      # writes <T>.rtbw in the current directory
+diff --git a/scripts/survey_pawns/pawn_check.py b/scripts/survey_pawns/pawn_check.py
+new file mode 100644
+index 0000000..79a6036
+--- /dev/null
++++ b/scripts/survey_pawns/pawn_check.py
+@@ -0,0 +1,76 @@
++# Independent check of the pawn survey: for each states file, python-chess legality flags, exit flags from Syzygy children, and the class against Syzygy WDL.
++import sys, json, os, glob, numpy as np, chess, chess.syzygy
++from multiprocessing import Pool
++PT={'q':chess.QUEEN,'r':chess.ROOK,'b':chess.BISHOP,'n':chess.KNIGHT}
++def parse(fname):
++    base=os.path.basename(fname)[7:-4]
++    toks=base.split('_')
++    a,b=toks[0].split('v')
++    w=''.join(c for c in a[1:] if c!='p'); b_=''.join(c for c in b[1:] if c!='p')
++    wp=[];bp=[];ep=None
++    for t in toks[1:]:
++        if t.startswith('wp'): wp.append(chess.parse_square(t[2:]))
++        elif t.startswith('bp'): bp.append(chess.parse_square(t[2:]))
++        elif t.startswith('ep'): ep=(t[2],t[3])
++    return w,b_,wp,bp,ep
++def probe(tb,b):
++    if len(b.piece_map())<=2: return 0
++    try: return tb.probe_wdl(b)
++    except Exception: return 99
++def work(args):
++    fname,stride,off=args
++    w,bk,wp,bp,ep=parse(fname)
++    R=np.fromfile(fname,dtype=np.uint8).reshape(-1,12)
++    tb=chess.syzygy.open_tablebase(os.environ['SZ_PAWN_TB']); tb.add_directory(os.environ['SZ_REF'])
++    c=dict(n=0,invalid=0,mv_bad=0,chk_bad=0,cls_bad=0,sign_bad=0,cursed=0,draw_cursed=0,win_bad=0,draw_bad=0,lose_bad=0,child_missing=0,exits=0)
++    for i in range(off,len(R),stride):
++        r=R[i]
++        b=chess.Board(None)
++        b.set_piece_at(int(r[0]),chess.Piece(chess.KING,chess.WHITE)); b.set_piece_at(int(r[1]),chess.Piece(chess.KING,chess.BLACK))
++        j=2
++        for ch in w: b.set_piece_at(int(r[j]),chess.Piece(PT[ch],chess.WHITE)); j+=1
++        for ch in bk: b.set_piece_at(int(r[j]),chess.Piece(PT[ch],chess.BLACK)); j+=1
++        for s in wp: b.set_piece_at(s,chess.Piece(chess.PAWN,chess.WHITE))
++        for s in bp: b.set_piece_at(s,chess.Piece(chess.PAWN,chess.BLACK))
++        b.turn=chess.WHITE if r[6]==0 else chess.BLACK
++        if ep:
++            col,fl=ep; f=ord(fl)-97
++            b.ep_square=chess.square(f,2) if col=='w' else chess.square(f,5)
++        c['n']+=1
++        if not b.is_valid(): c['invalid']+=1; continue
++        f=int(r[10]); mv=list(b.legal_moves)
++        if bool(mv)!=bool(f&8): c['mv_bad']+=1
++        if b.is_check()!=bool(f&16): c['chk_bad']+=1
++        win=draw=lose=False
++        for m in mv:
++            if not (b.is_zeroing(m) or ep): continue
++            c['exits']+=1
++            b.push(m); v=probe(tb,b); b.pop()
++            if v==99: c['child_missing']+=1; continue
++            if v<=-1: win=True
++            elif v>=1: lose=True
++            else: draw=True
++        if win!=bool(f&1): c['win_bad']+=1
++        if draw!=bool(f&2): c['draw_bad']+=1
++        if lose!=bool(f&4): c['lose_bad']+=1
++        s=probe(tb,b)
++        if s==99: c['child_missing']+=1; continue
++        if abs(s)==1: c['cursed']+=1
++        kind=int(r[7])
++        if kind==0:
++            if abs(s)==2: c['cls_bad']+=1
++            elif abs(s)==1: c['draw_cursed']+=1
++        else:
++            if s==0: c['cls_bad']+=1
++            elif (s>0)!=(kind==1): c['sign_bad']+=1
++    return fname,c
++if __name__=='__main__':
++    stride=int(sys.argv[1]); files=sys.argv[2:]
++    jobs=[(f,stride,0) for f in files]
++    tot={}
++    with Pool(2) as p:
++        for fn,c in p.imap_unordered(work,jobs,chunksize=4):
++            for k,v in c.items(): tot[k]=tot.get(k,0)+v
++            if any(c[k] for k in('mv_bad','chk_bad','cls_bad','sign_bad','win_bad','draw_bad','lose_bad','child_missing','draw_cursed')):
++                print('DIFF',os.path.basename(fn),{k:v for k,v in c.items() if v and k not in('n','exits')},flush=True)
++    print(json.dumps(tot))
