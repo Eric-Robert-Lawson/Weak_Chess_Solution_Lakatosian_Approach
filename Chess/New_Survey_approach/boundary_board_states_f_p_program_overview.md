@@ -1,0 +1,70 @@
+# F Goal: The Program Overview, What It Is, How It Fits Together, and What It Has Shown (as of 16 December 2026, 18:15)
+
+**Dated and bounded.** This file reflects the information up to **16 December 2026, 18:15** (America/Chicago), and nothing later. Its figures are measurements made by that time. They are not carried forward as the present state of the program. The program progresses and scales, and a later measurement, or a later version of this file, supersedes any figure or reading here. A reader who meets this file after that date should treat section 3 as a record of what had been shown by then, and should look for what has been shown since.
+
+**Supersedes `active_README.md` on where the program stands.** `active_README.md` was written on 6 December 2026 and says that the merit of the approach is not established. That was true then. By the time above, savings against the Syzygy files have been measured within the scope of the pawnless ISBs of up to four pieces (section 3). Whether the savings scale, and whether they extend the frontier, is open (section 4). `active_README.md` is still the file that gives the reading order and the folder layout.
+
+**Status.** Written on 16 December 2026, at the designer's direction, from his statements of that day and the documents and measurements cited. It is the session's compilation, kept close to his words and offered for his correction. It adds no primitive, changes no other file, and does not touch the hard core (`boundary_board_states.md` §14 items 7 to 11). It belongs to the protective belt. By his direction at 18:15 it carries figures, which the other files do not, because a newcomer needs them, and the date above is what keeps them from being read as current. It makes no claim of novelty, and none is needed for what it says.
+
+**How to read it.** Square brackets give where a line comes from: `[goals general n]` is `boundary_board_states_f_p_goals_general.md`, `[obstruction n]` and `[choice region n]` are the exit obstruction and choice region description files, `[off-host n]` is the off-host file, `[loop n]` the operating loop file, `[method n]` is `method_read_first.md`, `[terminal n]` and `[navigation n]` are the terminal exits and navigation exits files. "The session" is the AI session that compiled this file, and "the designer" is the owner of the program. Section 1 is his, section 2 is the structure as the session reads it, section 3 is what had been measured, section 4 what had not, section 5 where to begin.
+
+---
+
+## 1. The designer's statements (16 December 2026, 17:51 to 18:11)
+
+1. **What the program is.** The program surveys the landscape of the combinatorial compositions of integrated specifications, to expand the frontier of certainty for the weak solution of chess, under a cost model. The survey operation is one composition and Syzygy is another. It is a disciplined, systematic program, in the method set out in `method_read_first.md`, which is his own and is not Lakatos's [goals general 33, 35; method 1 to 4].
+2. **Where the specification stands.** (17:51) What he has specified is closer to being composed completely than he has ever reached, and it is coherent from foundational documents to the present, with some things possibly missing, and not a declaration that everything is covered. He had the understanding and never had the storage capacity to do anything with it.
+3. **What is already shown.** (17:51) The program already shows forms of architecture with real savings, within the scope of what Syzygy solved, in the cost model measurements that matter. It considers metric conditions, which Syzygy does not. It may not solve the problem that Syzygy scopes explicitly. Proof outright, at scale, is pending access to material and finances to compose the off-host machine composition.
+4. **What is open.** (18:00) The magnitude of the savings, and whether they can help reach a new extended frontier, is genuinely unclear. Whether it fits to allow savings given the limitations of the present paradigm of computing may be a different matter. The time cost is not a limit on the progression of priors but a limit on which results are reachable, and it is hinged to compute and to the management of storage with the off-host composition of machines and roles at scale.
+5. **What the structure allows.** (18:00) The general principle allows information theory based compression of information to define an object, and generation, to manage storage. The reach is not limited by any explicit structure but by an open question of specification management to extend reach, displacing the storage ceiling, managed by the cost model as the program defines it. The barriers are the ones he has stated.
+6. **Coverage.** (18:00 and 18:11) The program has shown coverage over the ruleset of chess. The entire landscape of ISBs was considered, and the problem space of chess scoped, and the survey operation causally mapped as a flood back to front from the exit generator. He did pawn situations before, and they are in documents that are not in this session's context. Whether the program covers a case is a matter of a gap in the problem space and not of what a session has itself run.
+7. **Viability.** (14:42) Whether the certification of a closure is viable is already set in reality and is to be discovered [obstruction 23].
+8. **The method.** (18:11) The method is not the standard one, and he demonstrates it at every step of derivation. Novelty does not concern him.
+
+---
+
+## 2. The structure, from top to bottom (the session's reading, for correction)
+
+1. **The ISB and its exits.** A specified ISB is the pieces of each side and the metric conditions. Every legal move of a board state in it stays inside, is a navigation exit, an irreversible event that leads to another ISB, or is a terminal exit, a checkmate by choice. The 522 navigation events generate the exits of every ISB, and the terminal exits are the mating nets [navigation 3, 17 to 26; terminal 4, 10; generator 12].
+2. **The survey.** The survey floods back to front from the terminal exits and from the exits whose downstream value is known, level by level, and what is never reached is a draw. It is one composition. Others, Syzygy's among them, can be set beside it under the cost model [goals general 33, 35].
+3. **The goal front and F and P.** F takes priors and gives a batch of information useful for improving them. P converts the old prior into the new one. A goal is a segment of code that can be chained, agnostically, and kept as a catalog. What a prior holds is a choice, and the lowest level fixes none [goals general 1, 13 to 15].
+4. **The choice region and the force region.** Calculation A defines them for an ISB from the exit generator chain, as an object that can be described in several ways. Its description for KRvKR is one sentence, and it points to the downstream descriptions of KRvK and KvK. Descriptions compose along the chain, so an upstream description contains its downstream [choice region 1 to 6, 10].
+5. **Exit obstruction.** Calculation B certifies that an exit or a whole ISB is unreachable under optimal upstream play. It needs the sum of the choice regions that obstruct the entrances to the ISB, enumerated as far upstream as the closure needs. A certified exit can be pruned from the priors and regenerated. B depends on A [obstruction 1 to 11, 23 to 29].
+6. **The ledger and the off-host composition.** The ledger holds the certificates and the bookkeeping, and machines of the composition hold disjoint parts, each within its own ceiling. The cost model weighs storage, coverage and time [off-host 3 to 9; obstruction 19 to 22].
+7. **The recursion.** A makes the choice regions cheap to hold, so B's enumeration fits a smaller window. B prunes what has to be held, which extends the frontier. A goal segment that regenerates a prior can shorten the return to an earlier point of the optimization mode [choice region 9; obstruction 29].
+
+---
+
+## 3. What had been measured by 16 December 2026, 18:15
+
+**Scope of all of it: pawnless ISBs of up to four pieces, measured against the Syzygy files of the same tables, with the instrument described in the storage protocol, and not with files that a prober reads.**
+
+1. **The survey.** It was run on 25 pawnless ISBs of up to four pieces, which hold about 50.3 million board states and about 10.1 million capture exits. Its WDL matches Syzygy's on every legal board state of KRvK and KRvKR [terminal §4; loop 2b].
+2. **The storage forms against Syzygy's files (WDL and DTZ together).** The comparison is over the 18 tables that have levels, whose Syzygy files total 2,660,800 bytes. The six tables with no levels (KBvK, KNvK, KNNvK, KBvKB, KBvKN, KNvKN) have no form of the survey and are left out. At the reference's index order the survey's smaller form totals 2,605,216 bytes, which is 2.1% less. Of the 18, 10 are smaller, 7 are equal, and one is larger, by 64 bytes (KQvKB). With each form at its best index order of the generator's family, the total is 2,589,280 bytes, which is 2.7% less. Of the 18, 13 are smaller, 3 are equal, and 2 are larger, by 80 bytes each (KQvKB and KQvKN). The largest relative savings are KRvKN (about 14%), KRvKB (about 9%) and KRvKR (about 20%, 13,136 bytes against 16,352). Many of the large tables are equal or nearly so, because the levels dominate their size and the forms match Syzygy there. The forms are the layered and the joint form of the storage protocol and the storage form file, and each counts the other side's class array where the table is not symmetric.
+3. **What the comparison leaves out.** It leaves out the exit generator information and the ledger, and the sum of those with the priors is expected to exceed Syzygy's burden, so the savings are not a statement about the total [obstruction 19, 20]. It leaves out the time of a lookup, which was not measured, and no file was written and read back.
+4. **The KRvKR description.** The survey's classification of every one of the 2,695,812 board states of KRvKR (both sides to move) equals the sentence "if the board state cannot arrive at a terminal exit within 7 plies under optimality, it is a draw". The flood ends at 7 plies, so 7 is the least depth that holds, and at 6 there would be 116 board states classed as draws that are not. The sentence induces its downstream. The 871,134 captures of KRvKR lead to 88,237 distinct board states of KRvK, and the survey and Syzygy agree on each: 80,816 are lost for the lone king with a mate at most 32 plies away, and 7,421 are draws, in which the lone king takes the rook or is stalemated. A one-ply rule gives Syzygy's value on all 88,237. The array that tells the choice region from the rest was measured in KRvKR at 12,432 bytes with the exit-given wins free, against Syzygy's 16,352, and the sentence holds no array. One pass of the survey over the ISB took about 7 seconds on the working machine. [choice region 4, 8].
+5. **The exits between the ISBs, under a premise.** If the initial position is a draw, which is a premise and is not proven, two optimal players only take exits from draw states to draw states. Of the capture exits of the 25 ISBs, 4,672,901 (46.1%) are of that kind, and the draw states are 41.7% of all board states. Nine ISBs have a rule, with no table, that gives their draw states exactly, and no whole ISB could be certified unreachable at up to four pieces, because their upstream is of five pieces and was not surveyed [obstruction §3, items 13 and 21].
+
+---
+
+## 4. What had not been shown by that time
+
+1. **The frontier.** Whether the savings scale, and whether the program extends the frontier past Syzygy's limits, is open (statements 4 and 5). The measurements above are of pawnless ISBs of up to four pieces, which are small beside the ISBs at which Syzygy's storage limit binds.
+2. **The pawn cases and the larger ISBs in this record.** The designer states that the pawn cases were done before (statement 6). They are not in the measurements above, and the five-piece step has not been run.
+3. **Exit obstruction at scale.** No certificate has been issued, nothing has been pruned, and how far upstream a closure reaches, and whether the enumeration is combinatorially explosive, is to be discovered [obstruction 23, 24, 29].
+4. **The time cost.** Regeneration, the bounded search that answers a position from a description, and the moves that leave the choice region are not priced. Neither is how time scales with compute and with the off-host composition (statement 4).
+5. **The off-host composition.** It has not been built. The designer states that the practical reason is access to material and finances (statement 3) [active_README].
+6. **Files read back.** The forms were measured, and not written as files and probed. Lookup time and the full pipeline of a prober were not measured.
+7. **Other compositions.** Other choices may beat the ones above for a given ISB, and a composition is taken only where it scores lower [choice region 3, 5].
+
+---
+
+## 5. Where to begin
+
+`method_read_first.md` first, then `active_README.md` for the reading order, then `boundary_board_states_f_p_goals_general.md` statements 14, 15, 33 and 35. For this front, the choice region description file, then the exit obstruction file. For the measurements, the storage protocol file, with `boundary_board_states_f_p_survey_storage_form.md` for the forms.
+
+---
+
+## 6. Provenance
+
+Written on 16 December 2026, 18:15 (America/Chicago), by the session, at the designer's direction, from his statements of that day at 14:42, 17:51, 18:00 and 18:11 and the documents cited. The figures in section 3 are from the storage experiments of the earlier sessions (the ordering tally and the population results) and from the runs of 15 and 16 December recorded in the exit obstruction and choice region description files. The comparison of the forms with Syzygy's files was recomputed on 16 December from the stored results before it was written here. No other file was changed. It is offered for his correction.
