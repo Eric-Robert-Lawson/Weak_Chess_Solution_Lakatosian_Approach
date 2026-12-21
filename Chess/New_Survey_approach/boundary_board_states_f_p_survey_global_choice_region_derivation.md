@@ -78,11 +78,10 @@ Nothing for this front is built in the program. What exists is the classificatio
 7. **The premise.** That the initial position is a draw, which is not proven [loop 19]. Every conclusion here rests on it.
 8. **KRvKR and KQvKQ.** Whether they lie in the global choice region has not been checked (statement 5).
 9. **How the two classes are carried.** Whether source closure is a flag on the ISB and target closure a record per entrance, and how that sits with the ledger, P and the null entry [obstruction §3, items 3, 10; §5, item 8]. How a partly closed ISB is represented, with its open exits and the ISBs they arrive at (statement 15; item 1 above).
-10. **Whether the verdicts are provisional under the underestimate.** The underestimate drops draw states that need forced draw logic (statement 11). If "draw state" in the source condition is read from the underestimated region, a true draw read as a forced loss is missed together with its exits, and a source closure, and the target closures drawn from it, may be claimed where the full draw logic would not give them. This is the same direction as an unreachable conclusion (section 3, item 3). The session has not worked it through.
-11. **The effect on storage (statement 16).** His statement is that an ISB classified this way needs no storage burden. What the classification, its flag and its certificates hold, and what they replace, is for the cost model and has not been evaluated.
-12. **How the principle applies to the census.** He does not know how it applies (statement 15). Nothing about it is recorded here.
-13. **How the conditions are derived and represented.** For a given perturbation of an anchor, what states the divergence criteria, how they are held, and how the path between ISBs carries them as steps (statements 17 and 18). Whether to choose them over holding the values is for the cost model, per case, and is not a condition of the principle.
-14. **The wording of statements 1 to 18.** They are the session's compilation of his messages. He may replace them with his own text.
+10. **The effect on storage (statement 16).** His statement is that an ISB classified this way needs no storage burden. What the classification, its flag and its certificates hold, and what they replace, is for the cost model and has not been evaluated.
+11. **How the principle applies to the census.** He does not know how it applies (statement 15). Nothing about it is recorded here.
+12. **How the conditions are derived and represented.** For a given perturbation of an anchor, what states the divergence criteria, how they are held, and how the path between ISBs carries them as steps (statements 17 and 18). Whether to choose them over holding the values is for the cost model, per case, and is not a condition of the principle.
+13. **The wording of statements 1 to 18.** They are the session's compilation of his messages. He may replace them with his own text.
 
 ---
 
